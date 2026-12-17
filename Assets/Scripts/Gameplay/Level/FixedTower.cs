@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace CyberWizard.Gameplay.Level
@@ -50,10 +51,37 @@ namespace CyberWizard.Gameplay.Level
 
         public int TowerNumber => towerNumber;
         public float BaseRadius => baseRadius;
+        public float BaseHeight => baseHeight;
+        public float BodyRadius => bodyRadius;
+        public float BodyHeight => bodyHeight;
         public float TotalHeight => baseHeight + bodyHeight;
         public Transform BaseVisual => baseVisual;
         public Transform BodyVisual => bodyVisual;
         public Transform BarrelVisual => barrelVisual;
+
+        private List<Transform> _visualParts;
+
+        /// <summary>
+        /// 畫面上代表這座塔的網格物件（外框與任務指引描這些）。預設為基座、塔身、砲管；
+        /// 換成模型外觀時由 TowerModelVisual 以 SetVisualParts 取代。
+        /// </summary>
+        public IReadOnlyList<Transform> VisualParts => _visualParts ??= new List<Transform> { baseVisual, bodyVisual, barrelVisual };
+
+        public void SetVisualParts(IEnumerable<Transform> parts)
+        {
+            _visualParts = new List<Transform>(parts);
+        }
+
+        /// <summary>設定塔號（例如玩家新建的塔），並同步更新子物件中塔號標籤（TextMesh）的文字。</summary>
+        public void SetTowerNumber(int number)
+        {
+            towerNumber = number;
+            var label = GetComponentInChildren<TextMesh>(true);
+            if (label != null)
+            {
+                label.text = number.ToString();
+            }
+        }
 
         private void OnValidate()
         {

@@ -18,7 +18,7 @@ namespace CyberWizard.Presentation
 
         [Header("版面")]
         [SerializeField, Range(0.1f, 0.6f), Tooltip("小地圖邊長占畫面高度的比例。")]
-        private float sizeRatio = 0.32f;
+        private float sizeRatio = 0.16f;
 
         [SerializeField, Min(0f), Tooltip("與畫面右上角的距離（像素）。")]
         private float marginPixels = 12f;

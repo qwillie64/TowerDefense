@@ -36,7 +36,7 @@ namespace CyberWizard.Tests
             Assert.That(error, Is.Empty);
             Assert.That(schedule, Is.Not.Null);
             Assert.That(schedule.levelId, Is.EqualTo("level1_rust_alley"));
-            Assert.That(schedule.waves.Length, Is.EqualTo(2));
+            Assert.That(schedule.waves.Length, Is.EqualTo(6));
         }
 
         [UnityTest]

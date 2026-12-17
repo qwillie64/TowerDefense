@@ -33,6 +33,9 @@ namespace CyberWizard.Tests
         [SetUp]
         public void SetUp()
         {
+            // 自動化測試跳過開場動畫，關卡一就緒就開始。
+            LevelIntroSequence.SkipIntro = true;
+            LevelStoryDirector.SkipStory = true;
             _previousTimeScale = Time.timeScale;
         }
 
@@ -43,53 +46,151 @@ namespace CyberWizard.Tests
         }
 
         [UnityTest]
-        public IEnumerator PathArrows_ShowUpcomingWaveRoutesUntilThatWaveSpawns()
+        public IEnumerator PathArrows_PreviewThenShowOnlyUntravelledRouteWithAlphaRisingTowardTheEnd()
         {
             yield return LoadLevel();
 
             var preview = Object.FindObjectOfType<WavePathPreview>();
             var waveDirector = Object.FindObjectOfType<WaveDirector>();
+            var spawner = Object.FindObjectOfType<EnemySpawner>();
             Assert.That(preview, Is.Not.Null);
             Assert.That(waveDirector, Is.Not.Null);
+            // 加速期間第一波敵人可能在第三波前攻破鍋爐（失敗後排程停止），先把鍋爐血量調高。
+            Object.FindObjectOfType<BaseCore>().GetComponent<Vitality>().Initialize(1000000f);
+            Assert.That(preview.MinAlpha, Is.EqualTo(0.2f));
+            Assert.That(preview.MaxAlpha, Is.EqualTo(0.5f));
 
-            // 第一波開始前：兩條路線都有箭頭。
+            // 各波走的路線以波次 JSON 為準（使用者會調整敵人配置）。
+            Assert.That(CyberWizard.Infrastructure.LevelScheduleLoader.TryLoadFromStreamingAssets(
+                "Levels/level1_rust_alley.json", out var schedule, out var scheduleError), Is.True, scheduleError);
+            string[] PathsOf(string waveId) => schedule.waves.Single(wave => wave.waveId == waveId).enemies
+                .Select(entry => entry.pathId).Distinct().ToArray();
+            var wave1Paths = PathsOf("wave_01");
+            Assert.That(wave1Paths, Does.Contain("path_upper"));
+
+            // 第一波開始前：預告第一波的路線，整條路線都還沒走，透明度為最小值 0.2。
             Assert.That(preview.ShownWaveId, Is.EqualTo("wave_01"));
-            Assert.That(preview.IsRouteVisible(SpawnId, "path_upper"), Is.True);
-            Assert.That(preview.IsRouteVisible(SpawnId, "path_right"), Is.True);
-            Assert.That(preview.VisibleRouteCount, Is.EqualTo(2));
+            foreach (var path in new[] { "path_upper", "path_right" })
+            {
+                Assert.That(preview.IsRouteVisible(SpawnId, path), Is.EqualTo(wave1Paths.Contains(path)), path);
+            }
 
-            var strips = preview.GetComponentsInChildren<MeshRenderer>(false);
-            Assert.That(strips.Length, Is.EqualTo(2));
+            Assert.That(preview.VisibleRouteCount, Is.EqualTo(wave1Paths.Length));
+
+            var strips = preview.GetComponentsInChildren<MeshRenderer>(false).Where(item => item.name.StartsWith("Path Arrows")).ToArray();
+            Assert.That(strips.Length, Is.EqualTo(wave1Paths.Length));
             foreach (var strip in strips)
             {
-                // 實際顏色來自 MaterialPropertyBlock：材質顏色 × 發光強度（HDR），透明度沿用材質。
+                // 實際顏色來自 MaterialPropertyBlock：RGB 為材質顏色 × 發光強度（HDR），透明度依剩餘路徑。
                 var block = new MaterialPropertyBlock();
                 strip.GetPropertyBlock(block);
                 var color = block.GetColor("_BaseColor");
                 var expected = preview.GlowColor;
-                Assert.That(((Vector4)color - (Vector4)expected).magnitude, Is.LessThan(0.001f), $"實際 {color}，預期 {expected}。");
+                Assert.That(new Vector3(color.r - expected.r, color.g - expected.g, color.b - expected.b).magnitude, Is.LessThan(0.001f),
+                    $"實際 {color}，預期 {expected}。");
                 Assert.That(color.r, Is.GreaterThan(1f), "箭頭紅色分量應超過 Bloom 門檻 1 才會發光。");
-                Assert.That(color.a, Is.EqualTo(strip.sharedMaterial.GetColor("_BaseColor").a).Within(0.001f));
+                Assert.That(color.a, Is.EqualTo(0.2f).Within(0.001f), "整條路線都還沒走時透明度為 0.2。");
                 Assert.That(strip.GetComponent<MeshFilter>().sharedMesh.vertexCount, Is.GreaterThan(100));
             }
 
+            // 第一波出兵後：有敵人的路線持續顯示，只顯示最前面敵人前方的路段，越往前越不透明。
             Time.timeScale = 20f;
             yield return WaitUntil(() => waveDirector.StartedWaveCount >= 1, 10f);
             yield return null;
-            Assert.That(preview.ShownWaveId, Is.Null, "第一波生成中應隱藏箭頭。");
-            Assert.That(preview.VisibleRouteCount, Is.EqualTo(0));
+            Assert.That(preview.ShownWaveId, Is.Null, "第一波生成中沒有預告。");
+            foreach (var path in wave1Paths)
+            {
+                Assert.That(preview.IsRouteVisible(SpawnId, path), Is.True, $"有敵人行進的路線持續顯示：{path}");
+            }
 
-            // 第一波全部生成後，顯示第二波（路徑一、路徑二；兩個路徑二梯隊共用同一串箭頭）。
-            yield return WaitUntil(() => waveDirector.PendingSpawnCount == 0, 10f);
+            Assert.That(preview.TryGetRouteState(SpawnId, "path_upper", out var startProgress, out var total, out var startAlpha), Is.True);
+            yield return new WaitForSeconds(8f);
+            Assert.That(preview.TryGetRouteState(SpawnId, "path_upper", out var progress, out _, out var alpha), Is.True);
+            Time.timeScale = 1f;
+            Assert.That(progress, Is.GreaterThan(startProgress + 5f), "最前面的敵人沿路線前進。");
+            Assert.That(alpha, Is.GreaterThan(startAlpha), "剩餘路徑變短，箭頭變得更不透明。");
+            Assert.That(alpha, Is.EqualTo(WavePathPreview.AlphaForRemaining(total - progress, total, 0.2f, 0.5f)).Within(0.001f));
+
+            // 最前面的敵人沿路線的距離與 progress 一致；箭頭全部在它前方。
+            var route = new List<Vector3>();
+            Assert.That(spawner.TryGetRoutePoints(SpawnId, "path_upper", route), Is.True);
+            var front = waveDirector.AliveEnemies.Where(each => each.PathId == "path_upper")
+                .Max(each => DistanceAlongRoute(route, each.transform.position));
+            Assert.That(progress, Is.EqualTo(front).Within(3f), "progress 應為最前面敵人的行進距離。");
+            yield return null;
+            var upperStrip = preview.GetComponentsInChildren<MeshFilter>(false).Single(item => item.name.Contains("path_upper"));
+            var mesh = upperStrip.sharedMesh;
+            Assert.That(mesh.vertexCount, Is.GreaterThan(0));
+            preview.TryGetRouteState(SpawnId, "path_upper", out var meshProgress, out _, out _);
+            foreach (var vertex in mesh.vertices)
+            {
+                var world = upperStrip.transform.TransformPoint(vertex);
+                Assert.That(DistanceAlongRoute(route, world), Is.GreaterThan(meshProgress - 3f), "敵人走過的路段不應有箭頭。");
+            }
+
+            // 第一波全部生成後預告第二波；第二波全部生成後預告第三波（巨獸，只走路徑一）。
+            Time.timeScale = 20f;
+            yield return WaitUntil(() => waveDirector.PendingSpawnCount == 0 && waveDirector.StartedWaveCount == 1, 10f);
             yield return null;
             Assert.That(preview.ShownWaveId, Is.EqualTo("wave_02"));
-            Assert.That(preview.IsRouteVisible(SpawnId, "path_upper"), Is.True);
-            Assert.That(preview.IsRouteVisible(SpawnId, "path_right"), Is.True);
-            Assert.That(preview.VisibleRouteCount, Is.EqualTo(2));
+            foreach (var path in PathsOf("wave_02"))
+            {
+                Assert.That(preview.IsRouteVisible(SpawnId, path), Is.True, $"預告第二波的路線：{path}");
+            }
 
-            yield return WaitUntil(() => waveDirector.StartedWaveCount >= 2, 10f);
+            yield return WaitUntil(() => waveDirector.StartedWaveCount >= 2 && waveDirector.PendingSpawnCount == 0, 10f);
             yield return null;
-            Assert.That(preview.VisibleRouteCount, Is.EqualTo(0), "最後一波開始後不應再有箭頭。");
+            Assert.That(preview.ShownWaveId, Is.EqualTo("wave_03"));
+            foreach (var path in PathsOf("wave_03"))
+            {
+                Assert.That(preview.IsRouteVisible(SpawnId, path), Is.True, $"預告第三波的路線：{path}");
+            }
+
+            // 最後一波開始後沒有預告；敵人全部消滅後所有箭頭隱藏。
+            yield return WaitUntil(() => waveDirector.StartedWaveCount >= 3, 15f);
+            yield return null;
+            Assert.That(preview.ShownWaveId, Is.Null);
+            Time.timeScale = 1f;
+            foreach (var enemy in waveDirector.AliveEnemies.ToArray())
+            {
+                enemy.TakeDamage(1000000f);
+            }
+
+            yield return WaitUntil(() => waveDirector.AliveCount == 0, 10f);
+            yield return null;
+            Assert.That(preview.VisibleRouteCount, Is.EqualTo(0), "沒有敵人、也沒有下一波時不顯示箭頭。");
+        }
+
+        /// <summary>點投影到路線（水平）上最近處的沿路線距離。</summary>
+        private static float DistanceAlongRoute(List<Vector3> route, Vector3 point)
+        {
+            var best = 0f;
+            var bestSqr = float.MaxValue;
+            var travelled = 0f;
+            var p = new Vector2(point.x, point.z);
+            for (var index = 1; index < route.Count; index++)
+            {
+                var a = new Vector2(route[index - 1].x, route[index - 1].z);
+                var b = new Vector2(route[index].x, route[index].z);
+                var ab = b - a;
+                var length = ab.magnitude;
+                if (length < 0.0001f)
+                {
+                    continue;
+                }
+
+                var t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+                var sqr = (a + ab * t - p).sqrMagnitude;
+                if (sqr < bestSqr)
+                {
+                    bestSqr = sqr;
+                    best = travelled + t * length;
+                }
+
+                travelled += length;
+            }
+
+            return best;
         }
 
         [UnityTest]
@@ -105,6 +206,11 @@ namespace CyberWizard.Tests
             // 數值以場景使用的 FixedTowerProfile 資產為準，不寫死，調整資產時測試不必跟著改。
             foreach (var tower in towers)
             {
+                // 塔一開始是封印的廢塔，有 50 發鉚釘（9 號塔因劇情較少，數量以場景設定為準）；本測試只驗證攻擊，直接完成修復。
+                Assert.That(tower.IsRepaired, Is.False, $"{tower.name} 一開始應為封印狀態。");
+                Assert.That(tower.Ammo, Is.EqualTo(tower.InitialAmmo));
+                Assert.That(tower.InitialAmmo, tower.TowerNumber == 9 ? Is.LessThan(50) : Is.EqualTo(50));
+                tower.Repair();
                 var profile = tower.Profile;
                 Assert.That(profile, Is.Not.Null, $"{tower.name} 缺少 FixedTowerProfile。");
                 Assert.That(tower.MaxHealth, Is.EqualTo(profile.GetMaxHealth(1)).Within(0.001f));
@@ -115,8 +221,8 @@ namespace CyberWizard.Tests
                 Assert.That(tower.TurretPivot, Is.Not.Null);
             }
 
-            // 路徑二的敵人約第 110 秒才經過 7、9 號塔，但無人防守時閘門約第 98 秒就被打破、
-            // 敵人全部停住。本測試只驗證塔的攻擊，所以把閘門血量調高，讓敵人走完路線。
+            // 無人防守時 3 號鍋爐可能在路徑二的敵人經過所有塔之前就被摧毀、敵人全部停住。
+            // 本測試只驗證塔的攻擊，所以把鍋爐（防守目標）血量調高，讓敵人走完路線。
             Object.FindObjectOfType<BaseCore>().GetComponent<Vitality>().Initialize(100000f);
 
             var kills = 0;
@@ -176,7 +282,7 @@ namespace CyberWizard.Tests
             var cameraFollow = Object.FindObjectOfType<PrototypeCameraFollow>();
             var wallet = Object.FindObjectOfType<ResourceWallet>();
             var player = Object.FindObjectOfType<PrototypePlayerController>();
-            var tower = Object.FindObjectsOfType<FixedTowerCombat>().Single(item => item.TowerNumber == 5);
+            var tower = Object.FindObjectsOfType<FixedTowerCombat>().Single(item => item.TowerNumber == 7);
             Assert.That(interactor, Is.Not.Null);
             Assert.That(prompt, Is.Not.Null);
             Assert.That(highlighter, Is.Not.Null);
@@ -204,10 +310,14 @@ namespace CyberWizard.Tests
             yield return null;
             Assert.That(prompt.IsVisible, Is.True);
             Assert.That(prompt.ShownTower, Is.SameAs(tower));
-            Assert.That(prompt.CurrentText, Does.Contain("5號塔"));
+            Assert.That(prompt.CurrentText, Does.Contain("7號塔"));
             Assert.That(highlighter.HighlightedTower, Is.SameAs(tower));
             Assert.That(highlighter.IsOutlineVisible(tower), Is.True, "被指向的塔應顯示外框。");
             Assert.That(tower.transform.Find("Attack Range Circle").gameObject.activeSelf, Is.True);
+
+            // 封印中的塔不能升級；修復後才檢查能量。
+            Assert.That(interactor.TryUpgrade(TowerPart.Turret), Is.EqualTo(TowerUpgradeResult.NotRepaired));
+            tower.Repair();
 
             // 能量不足。
             Assert.That(interactor.TryUpgrade(TowerPart.Turret), Is.EqualTo(TowerUpgradeResult.NotEnoughEnergy));
@@ -277,7 +387,7 @@ namespace CyberWizard.Tests
             var highlighter = Object.FindObjectOfType<TowerOutlineHighlighter>();
             var cameraFollow = Object.FindObjectOfType<PrototypeCameraFollow>();
             var player = Object.FindObjectOfType<PrototypePlayerController>();
-            var tower = Object.FindObjectsOfType<FixedTowerCombat>().Single(item => item.TowerNumber == 5);
+            var tower = Object.FindObjectsOfType<FixedTowerCombat>().Single(item => item.TowerNumber == 7);
             Assert.That(highlighter, Is.Not.Null, "場景應有 TowerOutlineHighlighter。");
             Assert.That(cameraFollow, Is.Not.Null);
 
@@ -343,12 +453,12 @@ namespace CyberWizard.Tests
             yield return LoadLevel();
 
             var player = Object.FindObjectOfType<PrototypePlayerController>();
-            var upperPath = Object.FindObjectsOfType<EnemyPath>().Single(path => path.PathId == "path_upper");
-            var gateFront = upperPath.Waypoints[upperPath.Waypoints.Length - 1].position;
+            // 敵人路線的終點已改到 3 號鍋爐北方，所以改用閘門本身的位置判斷玩家出生點。
+            var gateDoor = GameObject.Find("Gate_Door").transform.position;
             Assert.That(player, Is.Not.Null);
             Assert.That(player.MaxHealth, Is.EqualTo(100f));
             var spawnPosition = player.transform.position;
-            Assert.That(HorizontalDistance(spawnPosition, gateFront), Is.LessThan(15f), "玩家應從黃銅閘門前出發。");
+            Assert.That(HorizontalDistance(spawnPosition, gateDoor), Is.LessThan(30f), "玩家應從黃銅閘門前出發。");
 
             // 站在地面上（不會掉到下層或穿過地面）。
             Time.timeScale = 5f;
@@ -362,6 +472,39 @@ namespace CyberWizard.Tests
             yield return WaitUntil(() => player.IsAlive, 10f);
             Assert.That(HorizontalDistance(player.transform.position, spawnPosition), Is.LessThan(1f), "應在出發點重生。");
             Assert.That(player.CurrentHealth, Is.EqualTo(100f));
+        }
+
+        [UnityTest]
+        public IEnumerator Scene_DistrictGroundUsesPavementZonesHaveNoVisualsAndRoadsAreRounded()
+        {
+            yield return LoadLevel();
+
+            // 街區地面（上層地面與三座防區平台）使用鋪面材質，且網格有 UV。
+            var platforms = Object.FindObjectsOfType<CyberWizard.Gameplay.Level.TerracePlatform>()
+                .Where(platform => platform.name == "Ground_Upper" || platform.name.StartsWith("Terrace_"))
+                .ToList();
+            Assert.That(platforms.Count, Is.EqualTo(4));
+            foreach (var platform in platforms)
+            {
+                Assert.That(platform.GetComponent<MeshRenderer>().sharedMaterial.name, Is.EqualTo("Env_DistrictPavement"), platform.name);
+                var mesh = platform.GetComponent<MeshFilter>().sharedMesh;
+                Assert.That(mesh.uv.Length, Is.EqualTo(mesh.vertexCount), $"{platform.name} 應有 UV。");
+            }
+
+            // 防區不顯示：沒有填色、沒有外框線、沒有文字標籤（2026-11-29 移除外框線）。
+            var zones = Object.FindObjectsOfType<CyberWizard.Gameplay.Level.DefenseZone>();
+            Assert.That(zones.Length, Is.EqualTo(3));
+            foreach (var zone in zones)
+            {
+                Assert.That(zone.GetComponent<MeshRenderer>().enabled, Is.False, $"{zone.name} 不應顯示填色。");
+                Assert.That(zone.TryGetComponent<LineRenderer>(out _), Is.False, $"{zone.name} 不應有外框線。");
+                Assert.That(zone.GetComponentsInChildren<TextMesh>(true), Is.Empty, $"{zone.name} 不應有文字標籤。");
+            }
+
+            // 道路有轉角圓弧與路口圓角：網格比未圓滑時多出圓弧上的頂點。
+            var roads = Object.FindObjectOfType<CyberWizard.Gameplay.Level.RoadNetwork>();
+            Assert.That(roads, Is.Not.Null);
+            Assert.That(roads.GetComponent<MeshFilter>().sharedMesh.vertexCount, Is.GreaterThan(200));
         }
 
         [UnityTest]
@@ -384,6 +527,8 @@ namespace CyberWizard.Tests
             Assert.That(minimapCamera.rect.yMax, Is.GreaterThan(0.95f), "小地圖應在上方。");
             Assert.That(minimapCamera.rect.width, Is.LessThan(0.6f));
             Assert.That(minimapCamera.pixelRect.width, Is.EqualTo(minimapCamera.pixelRect.height).Within(1.5f), "小地圖應為正方形。");
+            // 2026-11-29：邊長縮小為原本的 0.5 倍（畫面高度的 32% → 16%）。
+            Assert.That(minimapCamera.pixelRect.height, Is.EqualTo(Screen.height * 0.16f).Within(1.5f), "小地圖邊長為畫面高度的 16%。");
 
             var smoke = GameObject.Find("Spawn_SouthWest/SpawnSmoke").GetComponent<ParticleSystem>();
             Assert.That(smoke.isPlaying, Is.True);
@@ -415,9 +560,9 @@ namespace CyberWizard.Tests
             var playerIndicator = player.transform.Find("Player Attack Range Circle").GetComponent<GroundRangeIndicator>();
             Assert.That(playerAttack.AttackRange, Is.EqualTo(9f).Within(0.001f), "玩家射程 3 × 1.5 × 2。");
             Assert.That(playerIndicator.Radius, Is.EqualTo(9f).Within(0.001f));
-            Assert.That(playerIndicator.SampleCount, Is.EqualTo(25));
-            Assert.That(playerIndicator.Width, Is.EqualTo(2f).Within(0.001f), "射程圈寬度統一為 2。");
-            Assert.That(playerIndicator.GroundPoints.Count, Is.EqualTo(25));
+            Assert.That(playerIndicator.SampleCount, Is.EqualTo(GroundRangeIndicator.DefaultSampleCount));
+            Assert.That(playerIndicator.Width, Is.EqualTo(GroundRangeIndicator.DefaultWidth).Within(0.0001f), "射程圈寬度統一使用 DefaultWidth。");
+            Assert.That(playerIndicator.GroundPoints.Count, Is.EqualTo(GroundRangeIndicator.DefaultSampleCount));
             Assert.That(playerIndicator.IsAlert, Is.False, "開場沒有敵人，射程圈為白色。");
             Assert.That(playerIndicator.CurrentColor, Is.EqualTo(Color.white));
 
@@ -434,7 +579,7 @@ namespace CyberWizard.Tests
             Assert.That(buildings.GetComponent<RangeIndicatorIgnored>(), Is.Not.Null, "Buildings 應標記為射程圈投影略過。");
             Assert.That(buildings.GetComponentsInChildren<Collider>().Length, Is.GreaterThan(0));
 
-            // 防區查詢：每座塔都在同編號的防區內，閘門前不在任何防區內。
+            // 防區編號由左到右為 7、9、5；每座塔都在同編號的防區內，閘門不在任何防區內。
             var zones = Object.FindObjectsOfType<CyberWizard.Gameplay.Level.DefenseZone>();
             Assert.That(zones.Length, Is.EqualTo(3));
             foreach (var combat in Object.FindObjectsOfType<FixedTowerCombat>())
@@ -443,8 +588,18 @@ namespace CyberWizard.Tests
                 Assert.That(zone.ContainsPoint(combat.transform.position), Is.True, $"{combat.name} 應在防區 {zone.ZoneNumber} 內。");
             }
 
-            var gatePosition = Object.FindObjectOfType<BaseCore>().transform.position;
+            Assert.That(zones.OrderBy(zone => zone.transform.position.x).Select(zone => zone.ZoneNumber), Is.EqualTo(new[] { 7, 9, 5 }), "防區由左到右應為 7、9、5。");
+            foreach (var zone in zones)
+            {
+                Assert.That(zone.name, Is.EqualTo($"DefenseZone_{zone.ZoneNumber:00}"));
+            }
+
+            var gatePosition = GameObject.Find("Gate_Door").transform.position;
             Assert.That(zones.Any(zone => zone.ContainsPoint(gatePosition)), Is.False, "閘門不在任何防區內。");
+            var boilerPosition = Object.FindObjectOfType<BaseCore>().transform.position;
+            // 3 號鍋爐位在中間平台的北緣（9 號防區邊界外），水平位置介於左右兩個防區之間。
+            Assert.That(boilerPosition.x, Is.GreaterThan(zones.Single(zone => zone.ZoneNumber == 7).transform.position.x));
+            Assert.That(boilerPosition.x, Is.LessThan(zones.Single(zone => zone.ZoneNumber == 5).transform.position.x));
 
             // 塔的射程圈不需要玩家靠近，開場就持續顯示。
             var towers = Object.FindObjectsOfType<FixedTowerCombat>();
@@ -460,12 +615,17 @@ namespace CyberWizard.Tests
             foreach (var pair in indicators)
             {
                 Assert.That(pair.Value.Radius, Is.EqualTo(pair.Key.AttackRange).Within(0.001f));
-                Assert.That(pair.Value.Width, Is.EqualTo(2f).Within(0.001f), "射程圈寬度統一為 2。");
-                Assert.That(pair.Value.GroundPoints.Count, Is.EqualTo(25));
+                Assert.That(pair.Value.Width, Is.EqualTo(GroundRangeIndicator.DefaultWidth).Within(0.0001f), "射程圈寬度統一使用 DefaultWidth。");
+                Assert.That(pair.Value.GroundPoints.Count, Is.EqualTo(GroundRangeIndicator.DefaultSampleCount));
                 Assert.That(pair.Value.IsAlert, Is.False);
             }
 
-            // 等到有塔鎖定敵人：該塔的射程圈應轉為紅色。
+            // 等到有塔鎖定敵人：該塔的射程圈應轉為紅色（塔需先修復才會鎖定）。
+            foreach (var tower in towers)
+            {
+                tower.Repair();
+            }
+
             Object.FindObjectOfType<BaseCore>().GetComponent<Vitality>().Initialize(100000f);
             Time.timeScale = 20f;
             FixedTowerCombat engaged = null;

@@ -34,6 +34,9 @@ namespace CyberWizard.Tests
         [SetUp]
         public void SetUp()
         {
+            // 自動化測試跳過開場動畫，關卡一就緒就開始。
+            LevelIntroSequence.SkipIntro = true;
+            LevelStoryDirector.SkipStory = true;
             _previousTimeScale = Time.timeScale;
         }
 
@@ -90,6 +93,11 @@ namespace CyberWizard.Tests
             var flow = Object.FindObjectOfType<GateDefenseFlow>();
             var panel = Object.FindObjectOfType<LevelResultPanel>();
             var hud = Object.FindObjectOfType<GateDefenseHud>();
+            var dawn = Object.FindObjectOfType<DawnTransition>();
+            Assert.That(dawn, Is.Not.Null, "平行光上應有天亮效果。");
+            var sun = dawn.GetComponent<Light>();
+            var nightIntensity = sun.intensity;
+            Assert.That(dawn.Progress, Is.EqualTo(0f));
             Assert.That(panel, Is.Not.Null);
             Assert.That(panel.IsShowing, Is.False, "遊玩中不應顯示結算面板。");
             Assert.That(hud.IsVisible, Is.True, "遊玩中顯示 HUD。");
@@ -113,6 +121,15 @@ namespace CyberWizard.Tests
 
             Assert.That(hud.IsVisible, Is.True, "慢動作延遲期間 HUD 仍顯示。");
             yield return WaitForPanel(panel);
+            // 勝利後天亮：光線在面板出現前後完成漸變（兩者都約 2 秒真實時間）。
+            var dawnDeadline = Time.realtimeSinceStartup + 3f;
+            while (dawn.Progress < 1f && Time.realtimeSinceStartup < dawnDeadline)
+            {
+                yield return null;
+            }
+
+            Assert.That(dawn.Progress, Is.EqualTo(1f).Within(0.0001f), "勝利後應天亮。");
+            Assert.That(sun.intensity, Is.GreaterThan(nightIntensity));
             Assert.That(panel.TitleText.text, Is.EqualTo("勝利"));
             Assert.That(hud.IsVisible, Is.False, "結算面板出現後隱藏 HUD。");
             AssertControlReleased();

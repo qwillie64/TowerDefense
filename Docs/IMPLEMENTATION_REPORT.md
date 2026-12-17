@@ -26,7 +26,7 @@
 - 防區：自訂 `DefenseZone` 元件，以 Ear Clipping 三角化產生填色 `Mesh`，外框使用 `LineRenderer`。
 - 水平平台：自訂 `TerracePlatform` 元件，把多邊形擠出成柱體網格（頂面加側壁），並以同一個網格作為 `MeshCollider`。
 - 傾斜地形：把鏽巷的地形物件放在同一個旋轉過的父物件 `SlopedTerrain` 底下，整體坡度只由這個父物件的 X 軸旋轉決定。
-- 文字標籤：內建 `TextMesh` 搭配內建字型 `LegacyRuntime.ttf`（未使用 TextMeshPro，避免匯入 TMP Essentials）。
+- 文字標籤：內建 `TextMesh` 搭配內建字型 `LegacyRuntime.ttf`（未使用 TextMeshPro，避免匯入 TMP Essentials）。（2026-11-28 更新：已改用專案自帶的中文字型 `GameFont`，見「WebGL 中文字消失修復」一節。）
 - 攝影機：正交投影，自訂 `TopDownMapCamera` 依畫面比例自動取景。2026-11-26 起這台攝影機改名為 `Minimap Camera`，執行時縮成畫面右上角的小地圖；主畫面改為跟隨玩家的第三人稱攝影機（見第三節）。
 - 環境光使用 Flat 模式，不需要烘焙光照。2026-11-26 環境光與平行光已調暗，見「敵方路線發光、流動動畫與環境光調暗」一節。
 
@@ -145,7 +145,7 @@ Level1_Map
   - 防區：半透明藍色填色加亮藍外框，底下的平台為藍灰色。
   - 閘門禁區：半透明紅色。
   - 上城區（下層）：墨綠色地面，與鏽巷的深灰地面區分。
-- 場景內有文字標籤：「防區 5／7／9」、「5號塔／7號塔／9號塔」。原本的「黃銅閘門（無法通行）」標籤（`Label_Gate`）已於 2026-11-26 依使用者要求刪除。上城區與鍋爐不加文字標籤。
+- 場景內有文字標籤：~~「防區 5／7／9」~~（2026-11-28 依使用者要求刪除）、「5號塔／7號塔／9號塔」。原本的「黃銅閘門（無法通行）」標籤（`Label_Gate`）已於 2026-11-26 依使用者要求刪除。上城區與鍋爐不加文字標籤。
 - 道路連通關係（Y 字形，取代原本的中央十字路口）：
   - 閘門 ↔ `Road_GateApproach`（X = 10）↔ 閘門前的 Y 字路口（約 Z = 90）。
   - Y 字路口 ↔ `Road_WestDiagonal`（沿防區 5 東南緣往西南）↔ 左下角與 `Road_South` 會合。
@@ -202,7 +202,7 @@ Level1_Map
 - 防區只是視覺標示，沒有和塔建立資料關聯。~~尚未提供「某個點是否在防區內」的查詢~~（2026-11-28 已處理，見「待辦清理：測試修正、視覺與流程改善」）。
 - ~~防區邊界只能在 Inspector 以數值編輯，沒有 Scene View 的頂點拖曳控制點。~~（2026-11-28 已處理，見「待辦清理：測試修正、視覺與流程改善」）新增或刪除頂點仍需在 Inspector 操作。邊界自交時不會產生填色，並在 Console 顯示警告。
 - 道路本身只是可辨識的平面，沒有 NavMesh；敵人路徑與生成點見下一節。原本的入口大門物件已移除。
-- 文字標籤使用內建動態字型，中文字形依賴作業系統的後備字型；在沒有中文字型的平台上可能顯示為方框。
+- 文字標籤使用內建動態字型，中文字形依賴作業系統的後備字型；在沒有中文字型的平台上可能顯示為方框。（2026-11-28 更新：已改用專案自帶的中文字型 `GameFont`，見「WebGL 中文字消失修復」一節。）
 - 塔的標籤高度固定在塔底上方 8.5，把塔身調到比這更高時，需要手動移動標籤。
 - 從地圖外側的低角度看，北側平台埋在地面下的部分會從外牆底下露出來；俯視與一般斜視角看不到。
 - 攝影機高度為 40，是為了讓陰影落在 URP 的 Shadow Distance 內；若使用 Shadow Distance 為 50 的 Balanced 品質設定，改高攝影機後陰影可能消失。
@@ -515,6 +515,11 @@ Level_1 PlayMode 測試確認了以下事項（2026-11-26 起，此測試一開�
 
 ## 第一關塔攻擊、升級、地面路標、玩家與小地圖
 
+> 2026-11-29 更新：
+> - 地面路標的顯示時機與透明度已改變（見最後一節）。
+> - 小地圖邊長縮小為畫面高度的 16%。
+> - 跳躍改為按住空白鍵連續跳躍（見「任務目標指引線與外框、小地圖縮小、按住空白鍵連續跳躍、移除防區外框」一節）。
+
 - 紀錄日期：2026-11-26
 - 需求來源：`Ref/開發規劃4.docx`。以下四點在實作前向使用者確認：
   - 企劃射程 8 在目前地圖打不到任何路線（三座塔離路線約 21～23），改為**射程乘上可調倍率，暫定 ×3**，塔位不動。
@@ -549,7 +554,7 @@ Level_1 PlayMode 測試確認了以下事項（2026-11-26 起，此測試一開�
   - 箭頭：程式產生的 `Mesh`（每個箭頭 6 個頂點、4 個三角形）。
   - 鉚釘：程式產生的圓錐 `Mesh`（Unity 沒有內建圓錐）。
 - 特效：內建 `ParticleSystem`（砲口火焰、出生點煙霧），材質使用 URP `Particles/Unlit` 加上程式產生的柔邊圓形貼圖。
-- 文字：3D 升級提示使用內建 `TextMesh` 與 `LegacyRuntime.ttf`（沒有使用 TextMeshPro）。
+- 文字：3D 升級提示使用內建 `TextMesh` 與 `LegacyRuntime.ttf`（沒有使用 TextMeshPro）。（2026-11-28 更新：已改用專案自帶的中文字型 `GameFont`，見「WebGL 中文字消失修復」一節。）
 - HUD 與小地圖標記：IMGUI（`OnGUI`），原型用。
 - 小地圖：同一個場景的第二台攝影機，用 `Camera.rect`（Viewport Rect）縮到右上角；沒有使用 RenderTexture。
 - 物件池：鉚釘沿用專案中 `CombatProjectile` 的 `Stack` 物件池做法。
@@ -707,8 +712,8 @@ Level1_Systems         # 新增元件：ResourceWallet、RewardService、Prototy
 - **3D 提示**：
   - ~~面板會被建築或塔擋住（TextMesh 有深度測試）~~（2026-11-28 已處理，見「待辦清理：測試修正、視覺與流程改善」）。
   - 塔在攝影機背後時看不到面板，只能看 HUD 的提示文字。
-  - 中文字形依賴作業系統字型。
-- **既有地圖標籤**：灰盒階段為俯視設計的平放文字（「5號塔」、「防區 5」等），在第三人稱視角下會呈現傾斜或倒轉。
+  - 中文字形依賴作業系統字型。（2026-11-28 更新：已改用專案自帶的中文字型 `GameFont`，見「WebGL 中文字消失修復」一節。）
+- **既有地圖標籤**：灰盒階段為俯視設計的平放文字（「5號塔」等；「防區 N」已於 2026-11-28 刪除），在第三人稱視角下會呈現傾斜或倒轉。
 - **HUD 與小地圖**：使用 IMGUI，每幀產生少量字串與列舉器配置；正式 UI 需改用 UI Toolkit 或 uGUI。沒有暫停與重新開始。
 - **游標**：波次進行中游標被鎖定；在編輯器中按 Esc 可釋放。沒有暫停選單。2026-11-26（晚） 起關卡結束後游標也維持鎖定（不再釋放）。
 - **平台側壁**：玩家能否從各方向走到每座塔 12 以內，**尚未驗證**。平台側壁沒有階梯，有些方向可能需要跳上去。
@@ -912,6 +917,8 @@ Assets/
 
 ## 敵方路線發光、流動動畫與環境光調暗
 
+> 2026-11-29 更新：箭頭改為出兵後持續顯示、只顯示尚未行進到的路段，透明度改為依剩餘路徑 0.2～0.5，不再使用材質的 0.6（見「敵方路線箭頭：只顯示尚未行進到的路段、透明度隨剩餘路徑變化」一節）。
+
 - 紀錄日期：2026-11-26
 - 狀態：**已完成**；在使用者編輯器中的實際觀感**尚未驗證**。
 
@@ -1044,8 +1051,8 @@ Assets/
 
 | 參數 | 目前值 | 用途 |
 | --- | --- | --- |
-| `sampleCount` | 25（暫定） | 圓周取樣點數，也就是每次重建的 Raycast 數。 |
-| `width` | 2，所有射程圈統一（`GroundRangeIndicator.DefaultWidth`；原本塔 0.4、玩家 0.15） | 環帶寬度，由射程邊緣往內延伸。 |
+| `sampleCount` | 50（`DefaultSampleCount`；使用者於 2026-11-28 由 25 調整） | 圓周取樣點數，也就是每次重建的 Raycast 數。 |
+| `width` | 0.05，所有射程圈統一（`GroundRangeIndicator.DefaultWidth`；使用者於 2026-11-28 由 2 調整；最初塔 0.4、玩家 0.15） | 環帶寬度，由射程邊緣往內延伸。 |
 | `lift` | 0.2（暫定） | 環帶高於投影點的距離。道路頂面約比地面高 0.1，而道路沒有碰撞，所以需要高於 0.1。 |
 | `rayStartHeight`／`rayLength` | 20／60 | Raycast 起點高度與長度。 |
 | `groundMask` | Everything | 視為地面的圖層；目前專案沒有專用的地面圖層。 |
@@ -1322,7 +1329,7 @@ Unity 編輯器開著，所以把 `Assets`、`Packages`、`ProjectSettings` 複�
 
 ### 限制與待改善事項
 
-- 路口內側仍是直角，沒有內側倒角；參考圖中的大弧度彎道仍以直線段近似。
+- ~~路口內側仍是直角，沒有內側倒角~~（2026-11-28 已處理，見「街區地面材質、防區只顯示邊界、道路圓滑」）。道路仍以少數直線段加轉角圓弧表示，不是參考圖中的大弧度彎道。
 - 路面只有頂面，沒有路緣石或側面；道路與地面的 0.1 高低差在一般視角看不出來。
 - 平面投影 UV 使貼圖方向固定（不隨道路方向旋轉），鵝卵石沒有方向性，所以看不出差異；若改用有方向的石板貼圖需要另外處理。
 - 場景沒有烘焙光照與反射探針，環境反射為黑色，路面的高光表現比套件預覽暗；顏色與光澤為暫定值，需由美術確認。
@@ -1472,7 +1479,7 @@ Unity 編輯器開著，所以把 `Assets`、`Packages`、`ProjectSettings` 複�
 ### 使用技術
 
 - uGUI（`com.unity.ugui` 1.0.0，專案原本就有的內建套件）：`Canvas`（Screen Space Overlay）、`CanvasScaler`（Scale With Screen Size，參考解析度 1920 × 1080、寬高各半）、`Button`、`Image`、`Text`、`Horizontal/VerticalLayoutGroup`、`EventSystem` + `StandaloneInputModule`（專案使用舊版 Input Manager）。
-- 文字使用內建字型 `LegacyRuntime.ttf`，未使用 TextMeshPro（與既有場景一致，避免匯入 TMP Essentials）。按鈕與面板使用內建 UI Sprite（`UISprite`、`Background`）。
+- 文字使用內建字型 `LegacyRuntime.ttf`，未使用 TextMeshPro（與既有場景一致，避免匯入 TMP Essentials）。按鈕與面板使用內建 UI Sprite（`UISprite`、`Background`）。（2026-11-28 更新：已改用專案自帶的中文字型 `GameFont`，見「WebGL 中文字消失修復」一節。）
 - `SceneManager.LoadScene`（依場景名稱）、`Application.CanStreamedLevelBeLoaded` 檢查場景是否已加入 Build Settings。
 - `WaitForSecondsRealtime`：結算面板延遲以真實時間計算，不受結束慢動作（`Time.timeScale` = 0.25）影響。
 - `CyberWizard.Runtime` 組件新增對 `UnityEngine.UI` 的參考；`CyberWizard.PlayModeTests` 也加入 `UnityEngine.UI`。**沒有新增外部套件。**
@@ -1531,7 +1538,7 @@ Unity 編輯器開著，所以把 `Assets`、`Packages`、`ProjectSettings` 複�
 - 第 2、3 關沒有場景，格子只是停用的佔位按鈕。
 - 沒有關卡解鎖或進度存檔；第 1 關永遠開放。
 - 場景切換為同步 `LoadScene`，沒有讀取畫面或轉場效果；`Level_1` 載入時間較長時畫面會短暫停住。
-- 選單畫面為基本色塊與內建字型，尚未有美術設計；中文字形依賴作業系統字型後援（與既有 `TextMesh` 標籤相同），在非 Windows 平台的顯示**尚未驗證**。
+- 選單畫面為基本色塊與內建字型，尚未有美術設計；中文字形依賴作業系統字型後援（與既有 `TextMesh` 標籤相同），在非 Windows 平台的顯示**尚未驗證**。（2026-11-28 更新：已改用專案自帶的中文字型 `GameFont`，見「WebGL 中文字消失修復」一節。）
 - ~~結算面板出現後 HUD（左上角狀態）仍會顯示~~（2026-11-28 已處理，見「待辦清理：測試修正、視覺與流程改善」）；`Level_1` 若從編輯器直接開啟遊玩，「確認」仍會前往 `LevelSelect`。
 - 慢動作延遲期間（約 2 秒）玩家仍可攻擊或升級塔，與先前的設計相同。
 - ~~「離開」在建置版本中呼叫 `Application.Quit()`，WebGL 平台上此呼叫沒有作用。~~（2026-11-28 已處理，見「待辦清理：測試修正、視覺與流程改善」）：WebGL 建置版本隱藏「離開」按鈕。
@@ -1666,7 +1673,7 @@ Unity 編輯器開著，所以把 `Assets`、`Packages`、`ProjectSettings` 複�
 
 - 新增 `Assets/Shaders/WorldOverlay.shader`（`CyberWizard/WorldOverlay`）：`ZTest Always`、`ZWrite Off`、`Queue = Overlay`、Alpha 混合；顏色為 `_BaseColor` × `_MainTex` 的 Alpha × 頂點色（`_UseVertexColor` 開啟時）。
 - `Materials/Level1Fx/Fx_PromptBackground.mat` 改用此 Shader（`_BaseColor` 不變），`m_CustomRenderQueue` 改為 -1（使用 Shader 的 Overlay 佇列）。
-- `TowerUpgradePrompt` 在執行時以背景材質的 Shader 建立文字材質：貼上 `LegacyRuntime` 字型貼圖、開啟頂點色（rich text 顏色）、佇列比背景高 1。動態字型重建貼圖時（`Font.textureRebuilt`）重新指定。背景材質不是此 Shader 時記錄警告並沿用字型預設材質。
+- `TowerUpgradePrompt` 在執行時以背景材質的 Shader 建立文字材質：貼上 `LegacyRuntime` 字型貼圖、開啟頂點色（rich text 顏色）、佇列比背景高 1。動態字型重建貼圖時（`Font.textureRebuilt`）重新指定。背景材質不是此 Shader 時記錄警告並沿用字型預設材質。（2026-11-28 更新：已改用專案自帶的中文字型 `GameFont`，見「WebGL 中文字消失修復」一節。）
 
 **防區**
 
@@ -1686,7 +1693,7 @@ Unity 編輯器開著，所以把 `Assets`、`Packages`、`ProjectSettings` 複�
 
 | 元件／參數 | 目前值 | 用途 |
 | --- | --- | --- |
-| `GroundRangeIndicator.lift` | 0.3（原 0.2） | 環帶高於投影點的距離；需高於防區填色（+0.2）。 |
+| `GroundRangeIndicator.lift` | 0.3（原 0.2） | 環帶高於投影點的距離；需高於防區填色（+0.2）。2026-11-28 起防區預設不顯示填色，此值保留。 |
 | `GateShatterOnDestroyed.fragmentLifetime` | 10 遊戲秒（暫定） | 碎片保留時間。 |
 | `GateShatterOnDestroyed.fragmentShrinkDuration` | 1.5 遊戲秒（暫定） | 縮小到消失的時間。 |
 | `GateShatterOnDestroyed.fragmentKillDepth` | 30（暫定） | 低於閘門此距離即視為掉出地圖；下層地面約 −15。 |
@@ -1734,3 +1741,2186 @@ Unity 編輯器開著，所以把 `Assets`、`Packages`、`ProjectSettings` 複�
 | Scene View 拖曳防區頂點、Undo | **尚未驗證**（批次模式無法操作 Scene View）。 |
 | WebGL 建置後的「離開」按鈕隱藏與 Overlay Shader | **尚未驗證**。 |
 | 實際遊玩觀感（箭頭傾斜、碎片消失、確認視窗版面） | **尚未驗證** |
+
+---
+
+## 街區地面材質、防區只顯示邊界、道路圓滑
+
+> 2026-11-29 更新：防區外框線已依使用者要求移除，防區在遊戲中不再顯示（見「任務目標指引線與外框、小地圖縮小、按住空白鍵連續跳躍、移除防區外框」一節）。本節關於邊界線的內容是當時的紀錄。
+
+- 紀錄日期：2026-11-28
+- 狀態：**已完成**；在使用者編輯器中的實際觀感**尚未驗證**。
+- 需求來源：參考概念圖 `Ref/第一關地圖.png`，把街區地面換成相符的材質；防區不需要整片藍色覆蓋與文字，只顯示邊界；詢問道路能否圓滑處理。
+- 實作時的假設（未另外詢問）：
+  - 「街區地面」指上層地面 `Ground_Upper` 與三座防區平台 `Terrace_05/07/09`。上城區（下層）`LowerDistrict_Ground` 沒有更換。
+  - 只刪除「防區 N」文字；塔上的「N號塔」標籤保留。
+  - 道路圓滑只修改道路外觀網格，不移動道路資料、敵人路徑點或 NavMesh；參考圖中的道路配置與目前場景不同，沒有重新配置道路。
+- 使用的素材：專案中已有的 `YughuesFreePavementsMaterials`（`T_YFPM_SmoothSquare` 的 diffuse／normal／specular）。**沒有新增任何外部套件。**
+
+### 功能目的
+
+讓灰盒地面接近概念圖中深色、骯髒的工業石板質感；減少防區標示對畫面的遮擋；讓道路轉角與路口不再是尖角。
+
+### 使用技術
+
+- URP Lit（Specular 工作流程）材質，貼圖以平面投影 UV 鋪設。
+- 網格：`PolygonPrism` 產生頂面平面投影 UV、側壁沿周長展開的 UV 與切線。
+- 道路：中線轉折點以相切圓弧取代（fillet）；路口內角以「與兩條道路邊緣都相切的圓弧」補上扇形面片，並沿被接道路的實際邊緣補縫隙。
+
+### 實作方式
+
+| 檔案 | 修改 |
+| --- | --- |
+| `Materials/Level1Environment/Env_DistrictPavement.mat`（新增） | 以 `Env_RoadCobblestone.mat` 為範本（URP Lit、Specular 工作流程），換成 `T_YFPM_SmoothSquare` 的 diffuse、normal、specular 貼圖；Base Color (0.46, 0.5, 0.58) 調暗並偏冷色；Smoothness 0.35。 |
+| `Scripts/Gameplay/Level/PolygonPrism.cs` | 新增多載 `TryBuild(outline, depth, textureTileSize, vertices, normals, uvs, tangents, triangles)`：頂面 UV = 本地 XZ ÷ 貼圖尺寸；側壁 U 沿周長累計、V 為高度，轉角處貼圖連續；切線使副切線指向 V 方向。原本的多載不變（不產生 UV）。 |
+| `Scripts/Gameplay/Level/TerracePlatform.cs` | 新增 `textureTileSize`（預設 6），重建網格時寫入 UV 與切線。 |
+| `Scripts/Gameplay/Level/DefenseZone.cs` | 新增 `showFill`（預設關閉）。關閉時停用填色的 `MeshRenderer`，只顯示外框 `LineRenderer`；填色網格仍會產生。 |
+| `Scripts/Gameplay/Level/RoadMeshBuilder.cs` | 新增 `FilletPolyline`：每個中間轉折點換成與前後兩段相切的圓弧，切點離轉折點不超過前後段長度一半（必要時半徑自動縮小），圓弧每 `arcStepDegrees` 取一點。新增 `AppendJunctionFillets`：道路端點離另一條路中線 0.5 以內時視為接在該路上，兩側各補一個凹圓角。（1）沿這條路的邊緣找出離開被接道路的角點；（2）以「角點 → 被接道路實際邊緣」的弦方向迭代 4 次，讓圓弧終點落在被接道路的實際邊緣上（被接道路在該處是彎的時，切線會偏離邊緣）；（3）以角點為中心的扇形面片覆蓋圓角，並沿被接道路的實際邊緣補上弦與邊緣之間的縫隙。圓角受兩條路在該方向的剩餘長度限制。原本的 `AppendPolyline` 不變。 |
+| `Scripts/Gameplay/Level/RoadNetwork.cs` | 新增 `cornerRadius`（20）、`junctionRadius`（8）、`arcStepDegrees`（6）。重建時先把每條路的中線圓滑化，再用圓滑後的中線建立路面與路口圓角。 |
+| `Scenes/Level_1.unity` | `Ground_Upper` 與 `Terrace_05/07/09` 的材質由 `Blockout_Ground`／`Blockout_Terrace` 改為 `Env_DistrictPavement`。刪除 `DefenseZone_05/07/09` 底下的 `Label`（TextMesh「防區 N」）物件。 |
+
+### 可調整參數
+
+| 元件／參數 | 目前值 | 用途 |
+| --- | --- | --- |
+| `TerracePlatform.textureTileSize` | 6（暫定） | 地面石板貼圖重複一次的距離。 |
+| `Env_DistrictPavement` Base Color／Smoothness | (0.46, 0.5, 0.58)／0.35（暫定） | 地面色調與光澤。 |
+| `DefenseZone.showFill` | 關 | 是否顯示整片半透明填色。 |
+| `RoadNetwork.cornerRadius` | 20（暫定） | 轉角圓弧的中線半徑；需大於半路寬（5）內側邊緣才是圓弧。0 表示不圓滑。 |
+| `RoadNetwork.junctionRadius` | 8（暫定） | 路口內角的圓角半徑；0 表示不補。 |
+| `RoadNetwork.arcStepDegrees` | 6 | 圓弧取點間隔；越小越圓滑、頂點越多。 |
+
+### 遊戲呈現
+
+- 街區地面與防區平台是深灰藍色、帶污漬的方形石板，平台側壁也貼上相同石板。
+- 防區只剩亮藍色邊界線，沒有整片藍色與「防區 N」文字。
+- 道路在閘門前的 Y 字路口、兩條內側連接路的兩端、東側會合處都有圓滑的喇叭口；閘門前主路的轉彎由折角改為圓弧。
+
+### 限制與待改善事項
+
+- 地圖中的道路配置與概念圖不同（概念圖是環繞中央街區的大弧度道路），本次只做圓滑化，沒有重新配置。
+- 西南角主路接到南側道路的地方，離南側道路的起點（西牆）只有約 7.6，圓角受剩餘長度限制而較小，加上出生點灰霧遮擋，外觀接近斜切。
+- 圓角只處理「端點接在另一條路上」的路口；兩條路十字交叉（中線互相穿過）的情況不會補圓角（目前沒有這種路口）。
+- 只修改外觀網格：敵人沿原本的路徑點與 NavMesh 移動，轉角時可能稍微走在圓弧外側的地面上。
+- 地面材質與其他灰盒物件（牆、建築方塊）風格仍不一致；色調、亮度與貼圖尺寸為暫定值。
+- 上城區（下層）地面沒有更換。
+- `Blockout_Ground.mat`、`Blockout_Terrace.mat`、`Blockout_ZoneFill.mat` 在場景中已沒有被顯示（`Blockout_ZoneFill` 仍掛在防區上但不顯示），仍保留。
+
+### 驗證方式
+
+Unity 編輯器開著，所以把 `Assets`、`Packages`、`ProjectSettings` 複製到暫存資料夾，在副本上以 Unity 2022.3.62f3 批次模式執行。暫時的截圖測試只存在於副本中，副本已刪除。
+
+| 項目 | 結果 |
+| --- | --- |
+| 編譯 | 沒有錯誤或警告。 |
+| EditMode 測試 | **34 項全數通過**。新增：`Fillet_ReplacesCornerWithTangentArcAndKeepsEnds`、`JunctionFillet_RoundsBothInnerCornersOfTJunction`、`TryBuild_WithUv_ProjectsTopAndUnrollsSidesAlongPerimeter`；`DefenseZone_ContainsPoint…` 加上「預設不顯示填色」檢查。 |
+| PlayMode 測試 | **21 項全數通過**。新增 `Scene_DistrictGroundUsesPavementZonesShowOnlyOutlineAndRoadsAreRounded`：4 個街區平台使用 `Env_DistrictPavement` 且網格有 UV；3 個防區停用填色、外框啟用、沒有 TextMesh；道路網格頂點數大於 200。 |
+| 既有測試配合使用者的修改 | 使用者在 commit `9a9e777` 把 `GroundRangeIndicator.DefaultSampleCount` 改為 50、`DefaultWidth` 改為 0.05，但測試仍寫死 25 與 2。`GroundRangeIndicator_BuildsClosedUpwardRing` 與 `RangeIndicators_…` 改為引用這兩個常數。 |
+| 截圖檢查 | 全圖俯視、各路口特寫、防區 5 斜角與玩家視角：地面為灰藍石板；防區只有邊界；閘門前 Y 字路口內角為連續圓弧（修正前曾出現細長縫隙與小凸起，已修正）；東側會合處與內側連接路兩端都有圓角。 |
+| 第一次選錯貼圖 | 第一次套用的是 `StonesFlat`（黃綠苔蘚石塊，對照表索引數錯一格），截圖發現後改為 `SmoothSquare`。 |
+| 在使用者編輯器中重新載入場景後的狀態、Inspector 調整道路參數後的即時重建 | **尚未驗證** |
+
+---
+
+## 第一關 v3 配置預覽場景（Level_1_v3_Layout）
+
+- 紀錄日期：2026-11-28
+- 狀態：**部分完成**。只完成供使用者檢查的靜態配置；敵人波次、路線、遊戲流程與 HUD **尚未實作**。`Level_1` 沒有修改。
+- 需求來源：使用者提供 `Ref/level_1_map_v3.png`（預計更新的地圖概念），要求先開新場景把物件擺出來檢查。
+- 使用者確認的事項：
+  - 地圖寬 256，高依圖片比例（約 157）。
+  - 敵人出生點：西側下方入口、東側入口（只放標記，不設定波次）。
+  - 全部平坦，沒有上下層與傾斜。
+  - 左右防區外側的黑色粗線是「防區與一般街區的分界」，線外是普通街區，不屬於防區。
+- 實作時的假設（未另外詢問）：
+  - 圖例沿用 v2：白色圓圈是防禦塔、橘色圓圈是鍋爐。
+  - 閘門前路口的小白點是玩家起點。
+  - 上方兩塊深灰區中殘留的細藍線、白線，以及零星小點，視為舊圖殘跡，沒有擺放物件。
+  - 圖片外框與北牆之間的深色帶（北牆外側）不在可遊玩範圍；閘門位於北牆中央往北凹的凹口內。
+  - 防區與塔暫時以位置命名（West／Center／East，防區編號 1／2／3），正式編號未定。
+
+### 功能目的
+
+在正式改版 `Level_1` 之前，先把 v3 的牆、閘門、道路、防區、塔、鍋爐與出生點擺在一個獨立場景中，讓使用者確認比例與位置。
+
+### 使用技術
+
+- 一次性的 Editor 組裝腳本（只在專案副本中以批次模式執行，**沒有加入專案**），以 `SerializedObject` 設定既有元件的資料欄位，存成新場景。
+- 既有元件：`TerracePlatform`（地面）、`RoadNetwork`（道路與圓滑）、`DefenseZone`（防區邊界）。
+- 座標由參考圖量取：純 Python 解碼 PNG、依顏色分類像素（道路米色、防區淡藍、牆紫色、閘門黃色、白色、橘色），再逐列逐欄掃描色塊邊界。外牆中心線 x 8.5～1466.5 px 對應 -128～128，比例約 0.1756 單位／像素；量測誤差約 1～2 px（0.2～0.4 單位）。
+- **沒有新增任何外部套件。**
+
+### 實作方式
+
+**場景內容（`Assets/Scenes/Level_1_v3_Layout.unity`）**
+
+| 物件 | 內容 |
+| --- | --- |
+| `Ground` | 256 × 157.1 的平面（`TerracePlatform`，深度 1，`Env_DistrictPavement`，有 `MeshCollider`）。 |
+| `Walls` | 外牆矩形；北牆在圖中 y≈69（世界 z≈68.1），中央 x 672.5～859.5 px（約 32.8 單位寬）往北凹到外牆；牆厚 2、高 6（沿用 Level_1）。 |
+| `Gate_Brass` | 弧形閘門：圓心 (766, 117.2) px、半徑 103.2 px（約 18.1 單位），往北凸，以 10 段黃銅方塊組成（高 8、厚 1.5），兩端各一根柱（2.5 × 10）。只有外觀，沒有 `BaseCore`、破碎效果或碰撞以外的功能。 |
+| `Roads/Road_Network` | 11 條道路，見下表；路網預設轉角半徑 6、路口圓角 4（各路多半有自己的設定）。 |
+| `DefenseZones` | `DefenseZone_West`、`DefenseZone_East` 為矩形；`DefenseZone_Center` 為正圓（64 點，半徑約 20.9），貼齊中央圓環內緣。只顯示邊界線。（2026-11-28 修改，見修改紀錄） |
+| `Towers` | `Tower_West`、`Tower_East`、`Tower_Center`：與 Level_1 相同尺寸的基座、塔身、砲管（只有外觀，沒有戰鬥元件），砲管朝向閘門前路口。 |
+| `Boilers/Boiler_01` | 中央防區內，與 Level_1 相同外觀（直徑 8）。圖中的橘色圓直徑約 10.4 單位，目前沿用 8。 |
+| `Markers` | `PlayerStart`（藍色膠囊，面向南）、`EnemySpawn_West`、`EnemySpawn_East`（紅色圓盤，放在牆內側）。都沒有碰撞。 |
+| `Main Camera` | 俯視正交攝影機（size 84），可直接在 Game 視窗看到全圖。 |
+| `Directional Light` | 方向與 Level_1 相同；環境光為 Level_1 的 Flat 色。 |
+
+**道路（像素座標 → 世界座標，寬度為世界單位）**
+
+| 名稱 | 寬 | 說明 |
+| --- | --- | --- |
+| `Gate_Main` | 16.9 | 閘門凹口往南到東西橫路；路口圓角 17，形成大喇叭口。 |
+| `Cross_EastWest` | 6.1 | 東西橫路，x 258～1368 px。 |
+| `Ring_Link` | 9 | 東西橫路中央往南接到圓環頂端；兩端路口圓角 6。 |
+| `Center_Ring` | 9 | 正圓環：圓心 (765, 640) px，中線半徑 144.4 px（約 25.4 單位），96 段，首尾相接於最西點。 |
+| `South_Stem` | 13 | 圓環最南點往南到南牆（止於牆邊）；路口圓角 6。 |
+| `West_Column` | 3.5 | 橫路西端往南，直角轉往東接到西側入口道路。 |
+| `West_Upper` | 3.2 | 從西牆內側往東、往北再往東接到 `West_Column`，直角轉角。止於牆邊（不是入口）。 |
+| `West_Lower_Entrance` | 2.4 | 西側入口：從西牆往東、往北，再於 y 700 px 水平接到圓環，直角轉角。 |
+| `East_Entrance` | 6.5 | 東側入口：從東牆往西。 |
+| `East_Column` | 3.4 | 橫路東端往南接到東側入口道路。 |
+| `East_Lower` | 2.6 | 從東側入口道路往南，再於 y 769.5 px 水平往西接到圓環，直角轉角。 |
+
+**程式修改**
+
+| 檔案 | 修改 |
+| --- | --- |
+| `Scripts/Gameplay/Level/RoadNetwork.cs` | `RoadPath` 新增 `squareCorners`（直角轉角，見修改紀錄）、`cornerRadius`、`junctionRadius`（預設 -1 表示沿用路網設定；0 表示不圓滑或不補圓角）。Level_1 既有的道路資料沒有這兩個欄位，載入後為 -1，外觀不變。 |
+| `Scripts/Gameplay/Level/RoadMeshBuilder.cs` | `AppendJunctionFillets` 新增多載：每條路各自指定路口圓角半徑。原本的單一半徑版本改為呼叫此多載。 |
+| `Tests/EditMode/RoadMeshBuilderTests.cs` | `JunctionFillet_…` 增加每條路各自半徑的檢查：圓角由「接上去的那條路」決定，支路為 0 時不補。 |
+
+### 可調整參數
+
+場景中的配置資料都可在 Inspector 直接修改：`Road_Network` 的每條道路（中線點、寬度、`cornerRadius`、`junctionRadius`）、各 `DefenseZone` 的邊界頂點（可在 Scene View 拖曳）、`Ground` 的邊界、塔、鍋爐與標記的位置。
+
+### 遊戲呈現
+
+- 開啟 `Level_1_v3_Layout` 後，Game 視窗是全圖俯視：灰藍色石板地面、外牆與北側凹口、弧形黃銅閘門、鵝卵石道路、三個防區邊界、三座塔、中央鍋爐、玩家起點與兩個敵人出生點。
+- 這個場景**不能遊玩**：沒有玩家控制、敵人、波次、HUD，也沒有加入 Build Settings。
+
+### 限制與待改善事項
+
+- **與草圖的差異（依使用者要求拉直與改圓）：** 中央改為正圓防區與同心圓環；左右防區為矩形；小路為直角轉角；東側小路改走防區下方接到圓環。主幹道接東西橫路的大喇叭口保留。
+- **止於牆邊的道路：** `West_Upper` 與 `South_Stem` 在草圖中通到牆邊，但牆上沒有開口，目前視為止於牆邊。
+- **出生點與牆：** 出生點標記放在牆內側，外牆沒有開口。
+- **沒有建築：** 草圖中街區沒有畫出建築，場景中沒有擺放建築。
+- **組裝腳本不在專案中：** 依專案規範（關卡座標不寫死在程式中），組裝腳本只在副本中執行過，沒有加入專案。之後調整請直接修改場景；若要重新產生，腳本暫存於本機暫存資料夾，可能已被清除。
+
+### 驗證方式
+
+Unity 編輯器開著，所以在專案副本上以 Unity 2022.3.62f3 批次模式組裝場景與測試，再把場景檔（含 `.meta`）複製回專案。暫時的截圖測試與組裝腳本只存在於副本中，副本已刪除。
+
+| 項目 | 結果 |
+| --- | --- |
+| 組裝 | 成功，Console 沒有錯誤；防區邊界都能三角化（沒有「邊界自交」警告）。 |
+| 場景參考 | 場景中的 3 種腳本（`TerracePlatform`、`RoadNetwork`、`DefenseZone`）與 15 種材質的 GUID 都能在專案中找到。 |
+| EditMode 測試 | **34 項全數通過**。 |
+| PlayMode 測試 | **21 項全數通過**（Level_1 的道路與場景檢查不受新欄位影響）。 |
+| 截圖檢查 | 全圖俯視與 v3 草圖並排比對：牆、凹口與弧形閘門、主幹道喇叭口、東西橫路、中央環路、南端支路、兩側小路、三個防區、三座塔、鍋爐與出生點的位置都與草圖一致。特寫確認閘門、環路南端、西側與東側小路的轉角與路口圓滑；西側上方小路接口原本鼓起一塊，已把該路的圓角半徑調小。 |
+| 在使用者編輯器中開啟場景的狀態 | **尚未驗證** |
+
+### 修改紀錄
+
+**2026-11-28　道路、防區與街區拉直；中央改為正圓防區與圓環**
+
+- 需求：讓道路、防區、街區的形狀筆直一些；小徑用直道拼成轉角；中間防區改成正圓形，周圍道路改為圓弧。
+- 修改前：防區照草圖描邊（不規則多邊形、水滴形）；中央環路由 13 個點圓滑而成；小路轉角有圓角或斜切；東側小路往北繞進環路右側，與東防區左下角重疊。
+- 修改後：
+  - 左右防區改為矩形：西 x 425～574 px、東 x 942～1068 px，上緣都在 y 447 px（東西橫路下緣），下緣分別為 729、755 px。
+  - 中央防區改為正圓：圓心 (765, 640) px、半徑 118.8 px（約 20.9 單位），同時容納鍋爐與中央塔，且不碰到東西兩座塔。圓心 x 對齊閘門主幹道。
+  - 中央道路改為同心圓環 `Center_Ring`（寬 9，內緣即圓形防區邊界）。以 `Ring_Link` 從東西橫路接到圓環頂端，`South_Stem` 從圓環最南點往南。
+  - 小路（`West_Column`、`West_Upper`、`West_Lower_Entrance`、`East_Entrance`、`East_Column`、`East_Lower`）全部改為直角轉角，路口不補圓角。`West_Column` 的斜切改為直角。
+  - `East_Lower` 改為沿 y 769.5 px 往西直接接到圓環，避開東防區。
+  - 街區是道路之間的地面，隨道路與防區拉直而變成直角形狀；沒有另外的街區物件。
+  - 塔、鍋爐、閘門、牆與出生點位置不變。
+- 程式修改：
+  - `RoadPath.squareCorners`：中間轉折點改為直角（斜接）轉角，每段延伸「半寬 × tan(轉角 / 2)」到兩條外緣的交點，不補圓盤；轉角大於 90° 時延伸量上限為兩倍半寬。對應 `RoadMeshBuilder.AppendPolyline` 的新多載（`squareJoins`）。
+  - `RoadMeshBuilder` 判斷「接在哪條路上」時，略過剛好落在對方端點上的情況（兩條路首尾相接不是 T／Y 字路口）。這是為了讓 `Ring_Link` 正確辨識接在東西橫路上，而不是接在終點相同的 `Gate_Main` 上。Level_1 的路口都接在對方中段，不受影響。
+  - 新增 EditMode 測試 `SquareJoins_MakeSharpRightAngleCornerWithoutDisc`：直角轉角只有兩個矩形、外角是尖角、內角外側與端點外不被覆蓋。
+- 驗證（專案副本、批次模式；暫時的截圖測試與組裝腳本只存在於副本中）：
+  - EditMode **35 項全數通過**，PlayMode **21 項全數通過**。
+  - 組裝時沒有錯誤或「邊界自交」警告。
+  - 俯視總覽（與草圖同比例）與圓環、西側特寫：圓環沒有可見接縫，圓形防區貼齊圓環內緣；小路轉角內外都是方角；東側小路不再穿過東防區。
+  - 在使用者編輯器中開啟場景的狀態：**尚未驗證**。若編輯器已開啟此場景，會提示從磁碟重新載入。
+
+---
+
+## 防區改號與敵人目標改為 3 號鍋爐（Level_1）
+
+- 紀錄日期：2026-11-28
+- 狀態：**已完成**；實際遊玩觀感**尚未驗證**。
+- 需求來源：使用者要求回到 Level_1：
+  - 防區由左到右改為 7、9、5，並同步修改相關物件名稱。
+  - 敵人的目標不再是黃銅閘門，改為中間的 3 號鍋爐：敵人沿各自路線走到鍋爐北方後攻擊。
+  - 鍋爐被摧毀時播放破碎（分裂）效果，並判定失敗。
+- **舊章節編號對照：** 本日之前的章節中，防區、平台與塔的編號都是舊編號。舊 5 號（左）= 新 7 號，舊 7 號（中）= 新 9 號，舊 9 號（右）= 新 5 號。舊章節內容沒有逐一改寫。
+- 實作時的假設（未另外詢問）：
+  - 「相關物件」包含防區、平台與塔：塔的編號跟著所在防區改，塔上的「N號塔」標籤同步修改。
+  - 鍋爐血量沿用閘門的 100（**暫定值**）。
+  - 黃銅閘門保留為不可通行的場景物件，不再受攻擊，也不再有破碎效果。
+  - 「中間 3 號鍋爐」指地圖中央的 `Boiler_03`。它位在中間平台北緣，**在 9 號防區邊界外**（防區北緣 z≈59.7，鍋爐 z≈71.5）。
+- **沒有新增任何外部套件。**
+
+### 實作方式
+
+**防區改號（`Scenes/Level_1.unity`）**
+
+| 原名稱 | 新名稱 | 位置 |
+| --- | --- | --- |
+| `DefenseZone_05`、`Terrace_05`、`Tower_05`（5號塔） | `DefenseZone_07`、`Terrace_07`、`Tower_07`（7號塔） | 左 |
+| `DefenseZone_07`、`Terrace_07`、`Tower_07`（7號塔） | `DefenseZone_09`、`Terrace_09`、`Tower_09`（9號塔） | 中 |
+| `DefenseZone_09`、`Terrace_09`、`Tower_09`（9號塔） | `DefenseZone_05`、`Terrace_05`、`Tower_05`（5號塔） | 右 |
+
+`DefenseZone.zoneNumber`、`FixedTower.towerNumber` 與標籤 TextMesh 一起修改。升級提示與 HUD 的塔號由 `TowerNumber` 讀取，自動跟著改變。
+
+**敵人目標改為 3 號鍋爐**
+
+| 項目 | 修改 |
+| --- | --- |
+| 防守目標 | 原本閘門上的 `Gate_Core`（`BaseCore`，血量 100）移到 `Boiler_03` 底下，改名 `Boiler_Core`，位在鍋爐頂端（本地 y 6.6）。流程、生成器、HUD、破碎元件原本都參照這個元件，所以參照不變。敵人的發射物飛向此點，血條在其上方。 |
+| 敵人路線 | `Path_Upper` 的 `WP_02` 與 `Path_Right` 的 `WP_03`（原本都在閘門前 (10, 109.9)）移到鍋爐北方 (14.4, 2.9, 78)，距鍋爐中心 6.5、在鍋爐外側。敵人先沿原本的路線走到 Y 字路口，再往南走到這一點，停下後持續攻擊（`siege`）。`EnemySpawner.destination` 參照的就是 `Path_Upper/WP_02`，跟著改變。 |
+| 破碎效果 | `Gate_Door` 上的 Rigidbody（Kinematic）、OpenFracture `Fracture`（24 塊）與破碎元件移到 `Boiler_03/Body`。切面材質由 `Blockout_Brass` 改為 `Blockout_Boiler`；爆炸中心改為本體中心正下方 3（原本在門的北側下方）。`Gate_Door` 只剩外觀與碰撞。 |
+| 破碎元件改名 | `GateShatterOnDestroyed` 改名為 `ShatterOnDestroyed`（保留 `.meta`，GUID 不變），欄位 `gate` 改為 `target`（`FormerlySerializedAs`）。 |
+| 失敗流程 | `GateDefenseFlow`：欄位 `gate` 改為 `defenseTarget`，`hideWhenGateDestroyed` 改為 `hideWhenTargetDestroyed`（都保留舊欄位名稱的相容）。新增 `defeatReason`，場景中設為「3號鍋爐已被摧毀」，取代寫死的「黃銅閘門已被打破」。隱藏清單由 `Gate_Barrier` 改為鍋爐頂蓋 `Cap`（本體由 OpenFracture 自行停用）。類別名稱 `GateDefenseFlow` 沒有改。 |
+| HUD | `GateDefenseHud`：欄位 `gate` 改為 `defenseTarget`，新增 `targetLabel`（場景中為「3號鍋爐」），狀態欄顯示「3號鍋爐血量：x/100」。 |
+| 波次資料 | `level1_rust_alley.json` 的說明改為「進攻中間的 3 號鍋爐」，波次內容不變。 |
+
+### 可調整參數
+
+| 元件／參數 | 目前值 | 用途 |
+| --- | --- | --- |
+| `Boiler_Core` 的 `BaseCore.maxHealth` | 100（暫定，沿用閘門） | 鍋爐血量。 |
+| `Path_Upper/WP_02`、`Path_Right/WP_03` 位置 | (14.4, 2.9, 78) | 敵人攻擊鍋爐的站位。 |
+| `Boiler_03/Body` 的 `Fracture` → Fragment Count | 24 | 碎片數量。 |
+| `ShatterOnDestroyed.explosionOffset／explosionStrength／explosionRadius／upwardsModifier` | (0, -3, 0)／7／25／1.5（暫定） | 碎片噴散方向與力道。 |
+| `GateDefenseFlow.defeatReason`、`GateDefenseHud.targetLabel` | 「3號鍋爐已被摧毀」、「3號鍋爐」 | 結算面板失敗原因、HUD 名稱。 |
+
+### 遊戲呈現
+
+- 防區、塔與標籤由左到右為 7、9、5。
+- 敵人從左下角出發，沿兩條路線到閘門前的 Y 字路口，再往南走到 3 號鍋爐北側停下並發射攻擊。
+- 鍋爐頂端有血條，HUD 顯示「3號鍋爐血量」。
+- 鍋爐被摧毀時：本體裂成碎片噴散，頂蓋消失；遊戲時間放慢為 0.25 倍，約 2 秒後出現結算面板，失敗原因為「3號鍋爐已被摧毀」。碎片約 10 遊戲秒後縮小消失。
+- 黃銅閘門維持原樣，不可通行、不會被攻擊。
+- 無人防守時，鍋爐在第二波期間約 90～97 秒被摧毀（批次測試記錄，加速 20 倍執行）。
+
+### 限制與待改善事項
+
+- 所有敵人都停在同一個點（鍋爐北方），會疊在一起；與先前停在閘門前的行為相同。
+- 敵人從 Y 字路口離開道路、橫越平台北側的空地走到鍋爐，這段沒有道路與路線箭頭以外的提示。
+- 鍋爐位在 9 號防區邊界外；若希望鍋爐在防區內，需要調整防區邊界或鍋爐位置。
+- 爆炸力道沿用閘門的數值，截圖中破碎初期碎片噴散不明顯；觀感**尚未驗證**，可調整 `explosionStrength`。
+- `GateDefenseFlow`、`GateDefenseHud` 的類別名稱仍有 Gate 字樣，沒有改名以免影響範圍擴大。
+- 舊章節中的防區、塔號為舊編號（見上方對照），沒有逐一改寫。
+
+### 驗證方式
+
+Unity 編輯器開著，所以把 `Assets`、`Packages`、`ProjectSettings` 複製到暫存資料夾，在副本上以批次模式執行；暫時的截圖測試只存在於副本中，副本已刪除。
+
+| 項目 | 結果 |
+| --- | --- |
+| 編譯 | 沒有錯誤或警告。 |
+| EditMode 測試 | **35 項全數通過**。 |
+| PlayMode 測試 | **21 項全數通過**。 |
+| 主要 PlayMode 測試改寫 | `Level1_MinionsClimbToGateBreakItAndThenEverythingStops` 改為 `Level1_MinionsReachBoilerNorthDestroyItAndThenEverythingStops`，確認以下各點：防守目標是 `Boiler_03` 底下的 `Boiler_Core`；閘門沒有破碎元件；兩條路線終點相同且在鍋爐北方外側；時限內鍋爐被摧毀並判定失敗，失敗原因為「3號鍋爐已被摧毀」；鍋爐本體停用、頂蓋隱藏，閘門與護欄不受影響；碎片數量、物理設定與清除行為；60 幀後碎片比破碎當下更往四周散開；有敵人停在鍋爐北方。 |
+| 其他測試修改 | 升級測試改用 7 號塔（原 5 號塔，同一座塔）。玩家出生點改以閘門位置判斷（距離 30 以內）。新增「防區由左到右為 7、9、5、名稱與編號一致」「鍋爐位於左右防區之間」的檢查；閘門不在防區內改用 `Gate_Door` 的位置。 |
+| 截圖檢查 | 暫時測試在鍋爐血量低於 60% 時，從北方斜視截圖：敵人站在鍋爐北側。鍋爐被摧毀後：本體出現裂片、頂蓋消失。 |
+| 實際遊玩中的攻擊與破碎觀感、結算面板文字 | **尚未驗證**（結算面板文字由既有 PlayMode 測試間接涵蓋） |
+
+---
+
+## 第一關機制：蒸汽排氣孔、巨獸、封印廢塔、鉚釘彈藥、灰化、天亮
+
+> 2026-11-29 更新：9 號塔初始彈藥改為 15（劇情需求），塔的血量條下方新增米黃色彈藥條（見「9 號塔初始彈藥 15、塔的彈藥條、數值條不受光照影響」一節）。
+
+- 紀錄日期：2026-11-28
+- 狀態：**已完成**；實際遊玩手感**尚未驗證**。
+- 需求來源：使用者依《前三章》差異清單確認的項目：
+  1. 蒸汽完全無法通過；部分管線需要玩家手動開啟（靠近＋指向＋按 R）。
+  2. 巨獸：血量 1000、速度同小兵、鉚釘減傷 10%，玩家攻擊不受影響。
+  3. 巨獸在蒸汽中：受到鉚釘傷害 +20%，玩家攻擊不受影響。
+  6. 塔要修復才能用：靠近＋指向＋按住 R 持續 3 秒。
+  7. 每座塔初始 50 發鉚釘；9 號防區右下角有鉚釘可撿，放入塔中用靠近＋指向＋按 T。
+  8. 灰化地面（只有外觀）。
+  9. 勝利時天亮。
+  12. 南側下層不是上城，改名。
+  - 第 4、5、10、11 項依使用者指示略過。
+- 實作時的假設（未另外詢問）：
+  - **排氣孔位置：** 共 4 個，都放在敵人路線的道路中線上（暫定）。2 個開場就在運作（A 路南段、C 路），2 個需手動開啟（B 路、A 路北段靠近閘門前路口）。
+  - **排氣孔範圍：** 阻擋半徑 2.5，蒸汽影響半徑 4.5。敵人會從道路兩側繞過，所以巨獸經過時一定會進入影響範圍。
+  - **手動排氣孔：** 只能開啟、不能關閉。
+  - **巨獸的鉚釘倍率：** 「+20%」解讀為在蒸汽中受到鉚釘傷害的倍率是 1.2（取代平常的 0.9），而不是 0.9 × 1.2。
+  - **巨獸波次：** 第三波，第 85 秒出現，走路徑一（與其他敵人相同，目標 3 號鍋爐）。沿用既有 Boss 的脈衝技能（每 5 秒對 5 單位內的玩家造成 8 傷害）。
+  - **鉚釘撿取：**
+    - 走到鉚釘堆 3 單位內自動撿取。
+    - 身上最多 50 發，鉚釘堆總庫存 150 發（暫定）。
+    - 按 T 一次放入身上全部鉚釘，塔沒有容量上限。
+  - **修復：** 必須連續按住 R；放開、轉開視角或換一座塔都會讓進度歸零。封印中的塔不攻擊、不能升級，但射程圈照常顯示。
+  - **巨獸外觀：** 軟化時外觀變淡，提示鉚釘這時打得動。
+- **沒有新增任何外部套件。**
+
+### 實作方式
+
+| 檔案 | 內容 |
+| --- | --- |
+| `Infrastructure/GameInput.cs` | 新增 `InteractPressed`／`InteractHeld`（R）、`LoadAmmoPressed`（T）。 |
+| `Gameplay/Player/PlayerAim.cs`（新增） | 「視角指向」共用工具：從攝影機沿準心 Raycast，略過觸發器、玩家與敵人，回傳最近的碰撞體。塔互動與蒸汽閥互動共用；原本塔互動內的同一段程式改為呼叫它。 |
+| `Gameplay/Level/SteamVent.cs`（新增） | 排氣孔狀態：運作中時啟用 `NavMeshObstacle`（Carving），在 NavMesh 上挖洞，敵人完全無法通過並自動繞路。靜態 `IsInSteam(位置)` 查詢是否在任一運作中排氣孔的影響半徑內。`TryOpen()` 供玩家開啟。在 `Start` 貼到下方地面（地面碰撞在各自的 OnEnable 才產生）。 |
+| `Presentation/SteamVentVisual.cs`（新增） | 地面格柵（方塊碰撞體供指向）、手動排氣孔的黃銅閥門手輪、白色蒸汽粒子柱（程式建立，使用 `Fx_Smoke` 材質）。 |
+| `Gameplay/Level/SteamVentInteractor.cs`（新增） | 靠近（6 單位）並指向排氣孔時按 R 開啟；`CurrentVent` 供 HUD 顯示提示。 |
+| `Gameplay/Combat/IRivetDamageReceiver.cs`（新增）、`RivetProjectile.cs` | 鉚釘命中時，目標若實作此介面就呼叫 `TakeRivetDamage`，否則照舊 `TakeDamage`。玩家攻擊走 `TakeDamage`，所以不受倍率影響。 |
+| `Data/EnemyDefinition.cs` | 新增 `rivetDamageMultiplier`、`softenedBySteam`、`steamRivetDamageMultiplier` 與 `GetRivetDamageMultiplier(inSteam)`。 |
+| `Gameplay/Enemies/EnemyAgent.cs` | 實作 `TakeRivetDamage`（乘上倍率）；`IsSoftened`＝會被軟化且在蒸汽中；軟化時以 `MaterialPropertyBlock` 調淡外觀。生成時掛上灰斑軌跡。 |
+| `Data/Enemies/EnemyBoss.asset` | 血量 300 → 1000、速度 1.6 → 3（同小兵）、鉚釘倍率 0.9、蒸汽中 1.2。 |
+| `StreamingAssets/Levels/level1_rust_alley.json` | 新增 `wave_03`：第 85 秒 1 隻 `enemy_boss`，路徑一。 |
+| `Gameplay/Towers/FixedTowerCombat.cs` | 新增封印與彈藥：`startRepaired`（預設 false）、`repairDuration`（3）、`initialAmmo`（50）；`AdvanceRepair`／`CancelRepair`／`Repair`／`LoadAmmo`。未修復時不攻擊、`ApplyUpgrade` 失敗；每次發射扣 1 發，0 發時停火。 |
+| `Presentation/TowerSealVisual.cs`（新增） | 塔身中段 6 圈黃黑相間的封條加黃銅封牌，修復後隱藏。材質為新增的 `Resources/PrototypePalette/SealTape*.mat`、`SealPlate.mat`。 |
+| `Gameplay/Towers/TowerUpgradeInteractor.cs` | 按住 R 修復（`ContinueRepair`）、按 T 裝填（`TryLoadAmmo`），升級結果新增 `NotRepaired`。 |
+| `Gameplay/Player/PlayerRivetCarrier.cs`（新增） | 玩家身上的鉚釘數量與容量（50）。 |
+| `Gameplay/Resources/RivetPile.cs`、`Presentation/RivetPileVisual.cs`（新增） | 鉚釘堆：玩家進入 3 單位內自動撿取到容量上限；外觀為木箱加一疊鉚釘，數量依剩餘庫存比例顯示。 |
+| `Presentation/GreyStainField.cs`、`GreyStainTrail.cs`（新增） | 敵人每走 2 單位，在腳下地面留下一個灰色圓斑，3 秒內由 0.6 擴大到 2～3.2 後停留。最多 300 個，用完重複使用最舊的。材質為新增的 `GreyStain.mat`（柔邊圓形、半透明，繪製順序在路線箭頭之前）。 |
+| `Presentation/DawnTransition.cs`（新增） | 掛在平行光上；勝利（Ended）後 2 秒真實時間內，把光色、強度（0.8 → 1.6）、角度與環境光漸變為黎明。 |
+| `Presentation/TowerUpgradePrompt.cs`、`GateDefenseHud.cs` | 提示面板顯示塔內鉚釘、身上鉚釘、封印與修復進度；HUD 顯示身上鉚釘、指向排氣孔時的「按 R 開啟蒸汽閥」，並更新操作說明。 |
+| `Scenes/Level_1.unity` | 新增 `Level1_Systems/SteamVents`（4 個排氣孔）、`RivetPile_Zone09`（(64, 3.09, 18)，9 號防區東南角）。`Player` 加上 `PlayerRivetCarrier`，`Level1_Systems` 加上 `SteamVentInteractor`，平行光加上 `DawnTransition`。生成器加入巨獸定義，連上塔互動與 HUD 的新欄位。南側下層 `UpperCityDistrict` 改名為 `LowerAlleyDistrict`（下層廢巷），三面牆改為 `Wall_LowerAlley_*`，材質 `Blockout_UpperCityGround` 改名為 `Blockout_LowerAlleyGround`（GUID 不變）。 |
+
+**配合使用者在編輯器中的場景修改**
+
+使用者在編輯器中調整了 Level_1 並存檔：`Boiler_03` 移到 (21.5, 66.48)、`Tower_09` 移到 (5.3, 53)、刪除 `Gate_Barrier`。本次的場景修改都在這個版本上進行，沒有覆蓋這些變更。兩條路線的鍋爐攻擊點跟著移到鍋爐北方 (21.5, 2.9, 73)，距鍋爐中心 6.5。閘門破碎測試改為不檢查已刪除的 `Gate_Barrier`。
+
+### 可調整參數（皆為暫定值）
+
+| 元件／參數 | 目前值 | 用途 |
+| --- | --- | --- |
+| `SteamVent.startActive／playerCanOpen` | 見上 | 是否一開始運作、是否需玩家開啟。 |
+| `SteamVent.blockRadius／effectRadius` | 2.5／4.5 | 敵人無法通過的半徑（NavMesh 實際挖洞再加上代理半徑 0.5）／視為在蒸汽中的半徑。 |
+| `SteamVentInteractor.interactionRadius` | 6 | 開啟蒸汽閥的距離。 |
+| `EnemyBoss`：`maxHealth／moveSpeed／rivetDamageMultiplier／steamRivetDamageMultiplier` | 1000／3／0.9／1.2 | 巨獸數值。 |
+| `wave_03.startTime` | 85 秒 | 巨獸出現時間。 |
+| `FixedTowerCombat.startRepaired／repairDuration／initialAmmo` | false／3 秒／50 | 封印、修復時間、初始鉚釘。 |
+| `PlayerRivetCarrier.capacity` | 50 | 身上最多攜帶量。 |
+| `RivetPile.stock／pickupRadius` | 150／3 | 鉚釘堆庫存與撿取距離。 |
+| `DawnTransition.duration／dawnLightColor／dawnIntensity／dawnEulerAngles／dawnAmbientColor` | 2 秒／(1, 0.78, 0.58)／1.6／(18, -70, 0)／(0.58, 0.52, 0.5) | 天亮效果。 |
+
+### 遊戲呈現
+
+- 開場三座塔纏著黃黑封條，不會攻擊。玩家靠近並指向塔，按住 R 三秒修復後封條消失，塔開始自動攻擊。
+- 塔每發射一次少一發鉚釘，打完就停火。玩家到 9 號防區東南角的鉚釘箱撿鉚釘（2026-12-17 起鉚釘箱在任務二開始時才出現），回到塔旁指向並按 T 裝填。提示面板與 HUD 顯示塔內與身上的鉚釘數。
+- 道路上有冒白煙的排氣孔，敵人會繞開。另外兩個關閉的排氣孔有黃銅閥門，玩家指向並按 R 開啟後開始噴蒸汽，敵人改道。
+- 第 85 秒巨獸出現。鉚釘對它減傷 10%；它經過蒸汽時外觀變淡，這時受到的鉚釘傷害是平常原始傷害的 1.2 倍。玩家攻擊一律不受影響。
+- 敵人走過的地面留下逐漸擴大的灰斑。
+- 勝利時光線在 2 秒內轉為暖色的黎明，再出現結算面板。
+
+### 限制與待改善事項
+
+- **排氣孔位置是暫定值**，需依實際玩法調整。手動排氣孔一旦開啟就不能關閉。
+- **蒸汽在敵人身上開啟時：** 敵人站在剛開啟的排氣孔上時會被 NavMesh 挖洞推開，路線重新規劃。觀感**尚未驗證**。
+- 灰斑只有外觀；300 個上限用完後會重複使用最舊的灰斑。
+- 巨獸的「軟化」只以外觀變淡表示，沒有其他特效。
+- 鉚釘堆庫存用完後不會補充；塔沒有彈藥上限。
+- 天亮只改光照，沒有天空盒或後製變化。
+- 小說中「巨獸被引到十字路口的蒸汽」、多出生點等項目依指示略過。
+- 舊章節中「上城區」指的是南側下層，現已改名為「下層廢巷」（`LowerAlleyDistrict`）；舊章節沒有逐一改寫。
+
+### 驗證方式
+
+Unity 編輯器開著，所以在專案副本上以批次模式執行；暫時的除錯與截圖測試只存在於副本中，副本已刪除。
+
+| 項目 | 結果 |
+| --- | --- |
+| 編譯 | 沒有錯誤或警告。 |
+| EditMode 測試 | **35 項全數通過**（波次資料測試改為三波，並檢查第三波為巨獸）。 |
+| PlayMode 測試 | **28 項全數通過**，新增 `Level1MechanicsPlayModeTests` 7 項，涵蓋以下行為：<br>• 塔開場封印、50 發；按住 1.5 秒得到 50% 進度，放開歸零，連續 3 秒完成修復；封印中不能升級。<br>• 每發射一次扣 1 發，0 發時停火。<br>• 撿取鉚釘到 50、庫存遞減；按 T 裝填全部；鉚釘堆位在 9 號防區東南側。<br>• 運作中排氣孔中心附近沒有 NavMesh，手動排氣孔以 R 開啟後才阻擋並噴蒸汽，不能重複開啟。<br>• 巨獸 1000 血、速度 3；鉚釘 100 → 實際 90；蒸汽中鉚釘 100 → 120；玩家傷害不變；小兵不受倍率影響。<br>• 灰斑隨敵人移動出現且沒有碰撞體。<br>• 南側下層已改名。<br>既有測試的修改：攻擊／升級／射程圈測試先修復塔；路線箭頭測試加入第三波；勝利測試確認天亮完成、光線變亮。 |
+| 除錯 | 第一次執行時，有兩個排氣孔沒有貼到地面：`Awake` 早於地面碰撞建立。已改到 `Start` 貼地。 |
+| 截圖檢查 | 運作中排氣孔的白色蒸汽柱、封印塔的黃黑封條與封牌、鉚釘箱與鉚釘、沿敵人路線的灰斑都正常顯示。鉚釘箱一開始沒有顯示鉚釘（初始化順序問題），已修正。 |
+| 實際按鍵操作（R、T）、蒸汽與巨獸互動的手感、天亮觀感 | **尚未驗證**（批次模式沒有鍵盤輸入；測試直接呼叫對應方法） |
+
+---
+
+## 第一關開場動畫、視角上仰 90°、玩家移動速度 +3
+
+- 紀錄日期：2026-11-28
+- 狀態：**已完成**；實際觀感**尚未驗證**。
+- 需求來源：使用者要求校正遊戲流程與操作：
+  - 開始前由黑幕淡入顯示地圖。
+  - 接著播放開場動畫：攝影機先移到左下角敵人出生點，黑幕逐漸產生並擴大，切到閘門並顯示閘門關閉，再平滑移到玩家視角，之後開始正式遊戲。
+  - 玩家視角向上最多可看 90°。
+  - 玩家移動速度 +3。
+- 實作時的假設（未另外詢問）：
+  - ~~「黑幕逐漸產生並擴大」做成畫面中央出現一個柔邊黑色圓斑，擴大到全黑。~~ 已依使用者回饋改為出生點灰霧逐漸湧出（見修改紀錄）。
+  - ~~閘門關閉做成閘門先升起 7.5 單位，再分 6 段落下（「一格一格往下降」）。~~ 已依使用者更正改為直接下降，由慢到快，約 1.2 秒（見修改紀錄）。
+  - 鏡位：全圖俯視、出生點、閘門前三個，皆為暫定值。
+  - 開場不能跳過（沒有要求）。
+  - 上仰極限設為 -89.5°（正上方 90° 會使旋轉退化）。
+- **沒有新增任何外部套件。**
+
+### 實作方式
+
+| 檔案 | 內容 |
+| --- | --- |
+| `Presentation/LevelIntroSequence.cs`（新增） | 開場流程（協程，使用遊戲時間）：<br>1. 黑幕淡入（1.5 秒），全圖鏡位。<br>2. 平滑移到出生點鏡位（3 秒），停留 0.8 秒。<br>3. 出生點灰霧從無到有瞬間噴發，停留 2 秒（見修改紀錄）。<br>4. 切到閘門鏡位，灰霧色淡出（0.8 秒），閘門由慢到快直接落下（1.2 秒）；落地後從閘門底部散出約 2 秒灰塵、鏡頭震動 0.4 秒，停留 2 秒。<br>5. 從閘門鏡位平滑移到跟隨攝影機的鏡位（2 秒），啟用跟隨攝影機與玩家操作，呼叫 `GateDefenseFlow.StartLevel()` 開始波次。<br>開場期間停用 `PrototypeCameraFollow` 與玩家操作。黑幕是程式建立的 Screen Space Overlay Canvas（排序 1000）。閘門在 `Start` 才升起，讓 NavMesh 以關閉的閘門烘焙。靜態 `SkipIntro` 為 true 時不播放，關卡一就緒（`Ready`）就在同一幀開始，時機與原本 `startOnPlay` 相同。 |
+| `Presentation/PrototypeCameraFollow.cs` | 俯仰範圍改為 Inspector 欄位：`minPitch` -89.5（往上看約 90°，原本只能到 +10°，也就是略往下）、`maxPitch` 65。新增攝影機碰撞：玩家與攝影機之間被地面、牆或建築擋住時，攝影機拉近到擋住處前方 0.25；玩家本身與可受傷的物件不算。往上看時攝影機會貼近地面，不會鑽進地面。新增 `GetFollowPose`／`SnapToFollowPose`，供開場銜接；yaw 改為第一次使用時初始化（開場期間元件是停用的）。 |
+| `Presentation/GateDefenseHud.cs` | 新增 `intro` 欄位；開場播放中隱藏 HUD。 |
+| `Gameplay/Player/PrototypePlayerController.cs` | 新增唯讀 `MoveSpeed`。 |
+| `Scenes/Level_1.unity` | 新增 `Level1_Systems/LevelIntro`（`LevelIntroSequence`）與三個鏡位標記：`IntroPose_Overview` (0, 170, -150) 看向 (0, 0, 20)、`IntroPose_Spawn` (-95, 22, -105) 看向出生點附近、`IntroPose_Gate` (10, 9, 100) 看向閘門。`GateDefenseFlow.startOnPlay` 改為 false（由開場決定開始時機）。玩家 `moveSpeed` 8 → 11。HUD 連上開場元件。 |
+| 測試 | 所有載入 Level_1 的 PlayMode 測試在 SetUp 設定 `LevelIntroSequence.SkipIntro = true`。 |
+
+### 可調整參數
+
+| 元件／參數 | 目前值 | 用途 |
+| --- | --- | --- |
+| `LevelIntroSequence` 各段時間 | 1.5／3／0.8／2／0.8／1.2／2／2 秒 | 淡入、移到出生點、停留、灰霧噴發後停留、閘門淡出、閘門落下、落地後停留（灰塵）、移到玩家。總長約 13.3 秒。 |
+| `gateRaiseHeight` | 7.5 | 閘門升起高度（落下 1.2 秒，由 `gateCloseDuration` 控制）。 |
+| `IntroPose_*` 的位置與旋轉 | 見上 | 三個鏡位，可在 Scene View 直接移動、旋轉。 |
+| `PrototypeCameraFollow.minPitch／maxPitch／collisionLayers` | -89.5／65／預設圖層 | 俯仰範圍與攝影機碰撞。 |
+| `PrototypePlayerController.moveSpeed` | 11（原 8） | 玩家移動速度。 |
+
+### 遊戲呈現
+
+- 進入第一關時畫面全黑，淡入全圖俯視後，鏡頭飛到左下角冒著灰霧的出生點。
+- 原本乾淨的出生點突然噴出一大團灰霧、鏡頭緩慢推進，灰霧蓋滿畫面後切到閘門前：升起的黃銅閘門由慢到快一口氣落下關上，落地時底部翻起一陣灰塵，鏡頭震了一下。
+- 鏡頭轉到玩家肩後，HUD 出現，可以開始操作，第一波倒數開始。
+- 遊玩中滑鼠往上可以一路看到正上方；攝影機被地面擋住時會拉近。
+- 玩家移動明顯變快（11）。
+
+### 限制與待改善事項
+
+- 開場不能跳過；從暫停面板「重新開始」或結算面板「再次挑戰」時也會重播開場。
+- 開場使用遊戲時間；若之後在開場中改變時間倍率，開場速度會跟著變。
+- 出生點鏡位畫面有一大半被出生點灰霧遮住，鏡位可能需要調整。
+- 攝影機碰撞讓攝影機在牆邊、建築旁會拉近；在狹窄處的觀感**尚未驗證**。
+- 閘門升起期間，閘門的碰撞也跟著升起。開場期間沒有敵人，所以不影響。
+
+### 驗證方式
+
+Unity 編輯器開著，所以在專案副本上以批次模式執行；暫時的截圖測試只存在於副本中，副本已刪除。
+
+| 項目 | 結果 |
+| --- | --- |
+| 編譯 | 沒有錯誤或警告。 |
+| EditMode 測試 | **35 項全數通過**。 |
+| PlayMode 測試 | **30 項全數通過**。新增 2 項：<br>• `Intro_FadesInVisitsSpawnDarkensShowsGateClosingThenPansToPlayer`：開場中為 Ready、玩家不能操作、跟隨攝影機停用、HUD 隱藏、黑幕不透明；依序經過 1～5 段；攝影機到達出生點與閘門鏡位（誤差 0.5 內）；黑斑擴大到 100%；閘門落下 7.5；結束後開始波次、恢復操作、HUD 顯示、攝影機在跟隨鏡位。<br>• `Player_CanLookUpToNinetyDegreesAndMovesFaster`：速度 11、俯仰下限 ≤ -89；看向正上方時俯仰 ≤ -89，攝影機不低於玩家腳底。 |
+| 截圖檢查 | 依序截取全圖、出生點、閘門落下中、閘門落下後、玩家視角的鏡頭畫面，構圖正確。黑幕是 UI 疊層，批次截圖拍不到，改由測試檢查不透明度與黑斑進度。 |
+| 實際開場觀感（黑幕、黑斑、閘門節奏）、滑鼠上仰與攝影機碰撞的手感 | **尚未驗證** |
+
+### 修改紀錄
+
+**2026-11-28　出生點改為灰霧湧出；閘門落地改為灰塵＋鏡頭震動**
+
+- 需求：
+  - 出生點那一段要的是「灰霧逐漸產生」，不是多一團黑色圓圈。
+  - 閘門關閉不需要脈衝效果（Map Pulse Effect），改成關閉後約 2 秒從閘門底部散出的灰塵，加上 0.4 秒鏡頭震動。
+- 灰霧：
+  - 修改前：第 3 段是畫面中央的黑色柔邊圓斑擴大到全黑。
+  - 修改後：開場一開始先把出生點灰霧（`SpawnSmoke`）停止並清空，同時暫時關閉預熱，否則一播放就是滿的。鏡頭到達出生點時那裡是乾淨的。
+  - 第 3 段開始播放灰霧，噴發量在 3 秒內由平常的 0.3 倍增加到 2.5 倍，鏡頭往前推進 8 單位。最後 0.8 秒疊上灰霧色 (0.6, 0.6, 0.62) 的全螢幕淡入，切到閘門後再由灰霧色淡出，轉場中沒有黑色。
+  - 開場結束時把噴發量與預熱恢復原狀，灰霧繼續存在於遊戲中。
+  - 移除黑色圓斑與相關貼圖欄位。
+- 閘門落地：
+  - 移除脈衝效果。
+  - 新增灰塵：程式建立的粒子系統，沿整個門寬、位在閘門底部朝關內的一側，往關內噴出並帶隨機方向。一開始爆發 120 顆，之後每秒 60 顆持續約 0.6 秒，每顆存活 1.2～2 秒，結束後自動移除，材質為 `Fx_Smoke`。
+  - 新增鏡頭震動：0.4 秒、幅度 0.35，隨時間遞減，結束時回到原位。
+  - 閘門落地後的停留時間由 0.6 秒改為 2 秒，讓灰塵可以被看到。
+- 新增參數：`spawnFog`、`fogGrowDuration`（3）、`fogCoverDuration`（0.8）、`fogStartRate`（0.3）、`fogPeakRate`（2.5）、`fogDollyDistance`（8）、`fogCoverColor`、`gateDustMaterial`、`gateDustDuration`（2）、`gateDustColor`、`shakeDuration`（0.4）、`shakeAmplitude`（0.35）。皆為暫定值。
+- 限制：
+  - 出生點在地圖角落，灰霧有一大部分在外牆外側，畫面主要由最後的灰霧色淡入蓋滿。
+  - 灰塵與震動的觀感**尚未驗證**。
+- 驗證（專案副本、批次模式）：
+  - EditMode **35 項**、PlayMode **30 項**全數通過。
+  - 開場測試改為檢查：到出生點前灰霧為 0；第 3 段灰霧粒子由少變多（超過 30）；切到閘門時覆蓋層不透明且為灰霧色（不是黑色）；開場後灰霧噴發量與預熱恢復；閘門落地後才出現灰塵（超過 20 顆）；有鏡頭震動。
+  - 截圖：鏡頭到達出生點時沒有灰霧，之後灰霧逐漸湧出。閘門落地後底部翻起一道塵帶並往外散開。第一次的灰塵太小、一半在門後，已把發射位置移到門的關內側並加大。
+
+**2026-11-28　灰霧改為瞬間噴發；閘門改為直接下降**
+
+- 使用者更正：
+  - 灰霧是從無到有瞬間噴發出來，不是逐漸湧出。
+  - 閘門關閉是直接下降，由慢到快，約 1.2 秒完成。
+- 灰霧：
+  - 修改前：3 秒內噴發量由 0.3 倍漸增到 2.5 倍。
+  - 修改後：第 3 段第一幀就一次發射 200 顆粒子（`fogBurstCount`），噴發量直接設為 2.5 倍。之後停留 2 秒（`fogHoldDuration`，取代 `fogGrowDuration`），最後 0.8 秒灰霧色蓋滿畫面。移除 `fogStartRate`。
+- 閘門：
+  - 修改前：分 6 段落下，共 3 秒。
+  - 修改後：整片直接下降，位移與時間平方成正比（等加速，由慢到快），1.2 秒到底（`gateCloseDuration`）。移除 `gateSteps`。
+  - 落地後的灰塵與鏡頭震動不變。
+- 開場總長約 16 秒 → 約 13.3 秒。
+- 驗證（專案副本、批次模式）：
+  - EditMode **35 項**、PlayMode **30 項**全數通過。
+  - 開場測試改為檢查：進入第 3 段的第一幀灰霧粒子 ≥ 180（瞬間噴發）；閘門從開始下降到落到底約 1.2 秒（誤差 0.25 秒內）；下降一半時間時下降距離小於總距離的 40%（由慢到快）。
+  - 截圖：灰霧噴發約 0.25 秒後已是一大團。閘門下降中為整片落下。
+  - 噴發與落下的實際節奏觀感**尚未驗證**。
+
+---
+
+## WebGL 中文字消失修復
+
+- 紀錄日期：2026-11-28
+- 狀態：**已完成**。主選單、選關畫面和關卡 HUD 已在實際 WebGL 輸出中驗證；其餘文字見「驗證方式」。
+- 需求來源：使用者要求修復 WebGL 輸出版本中文字消失的問題。
+- 原因：
+  - 所有文字原本都使用 Unity 內建字型（場景 UI Text 用 `Arial`，`TowerUpgradePrompt` 用 `LegacyRuntime.ttf`，IMGUI HUD 用預設字型）。這些字型沒有中文字形。
+  - 桌面版（Windows）會自動向作業系統借中文字型，所以看起來正常。
+  - WebGL 在瀏覽器中執行，沒有系統字型可借，中文字因此整個消失；英文與數字不受影響。
+- 做法：專案自帶一個含中文的字型，所有文字都改用它。
+- **沒有新增任何外部套件。** 新增的字型檔是 Noto Sans TC（SIL Open Font License 1.1，可隨遊戲散布）。來源是 Windows 內建的 `C:\Windows\Fonts\NotoSansTC-VF.ttf`，也可從 notofonts/noto-cjk 取得。產生子集使用本機的 fontTools（Python），只在開發時使用，不是遊戲依賴。
+
+### 實作方式
+
+| 檔案 | 內容 |
+| --- | --- |
+| `Tools/Fonts/build_cjk_font.py`（新增） | 產生字型子集：<br>1. 可變字型預設粗細是 100（極細），先固定為 400（Regular）。<br>2. 字集只保留：ASCII、Latin-1、常用標點、箭頭與幾何符號、CJK 標點、全形字元、Big5 常用字（約 5,401 字），以及專案文字檔（`.cs`／`.unity`／`.asset`／`.json`／`.md` 等，含 Unity YAML 的 `\uXXXX` 跳脫碼）中出現的所有字。<br>3. 移除 OpenType 排版表與直排表，保留版權與授權名稱。<br>完整字型約 11.4 MB，子集約 1.8 MB。 |
+| `Assets/Resources/Fonts/NotoSansTC-Regular-Subset.ttf`（新增） | 產生的字型（動態字型，包含字型資料）。放在 `Resources` 底下，讓程式建立的文字也能載入。 |
+| `Assets/Resources/Fonts/NotoSansTC-OFL.txt`（新增） | 字型的版權聲明與 OFL 1.1 授權全文（OFL 要求隨字型散布）。 |
+| `Presentation/GameFont.cs`（新增） | 靜態類別 `GameFont.Default`：從 `Resources` 載入遊戲字型並快取。找不到時記錄錯誤並退回內建字型。 |
+| `Presentation/GateDefenseHud.cs` | IMGUI 的面板與橫幅樣式指定 `font = GameFont.Default`。 |
+| `Presentation/TowerUpgradePrompt.cs` | 3D 升級提示（`TextMesh`）改用 `GameFont.Default`；文字材質的建立方式不變。 |
+| `Scenes/MainMenu.unity`、`LevelSelect.unity`、`Level_1.unity` | 共 19 個 UI Text 的字型從內建 `Arial` 改為新字型（3＋5＋11 個）。暫停面板的按鈕是執行時從場景中的按鈕複製的，跟著使用新字型。 |
+| `Tests/EditMode/GameFontEditModeTests.cs`（新增）、EditMode 測試組件 | 新增 3 項測試（見驗證方式）；EditMode 測試組件加入 `UnityEngine.UI` 參考。 |
+
+### 新增文字時的注意事項
+
+- 字型只包含上述字集。新增 Big5 常用字以外的字（例如罕用字、特殊符號）時，該字會在 WebGL 上消失。
+- EditMode 測試 `GameFont_CoversAllProjectText` 會掃描程式字串常值、場景、資料資產和關卡 JSON，列出字型缺少的字。測試失敗時執行 `python Tools/Fonts/build_cjk_font.py` 重新產生字型即可。
+- 新增 UI Text 時請選用 `NotoSansTC-Regular-Subset` 字型。測試 `BuildScenes_AllUiTextUsesTheGameFont` 會檢查建置清單中所有場景的 Text 與 TextMesh。
+
+### 遊戲呈現
+
+- WebGL 版的主選單、選關畫面、暫停與結算面板、HUD、塔的升級提示都使用含中文的字型。
+- 桌面版的中文字型從 Windows 系統字型改為 Noto Sans TC，字形略有不同。
+- Noto Sans TC 的行高比 Arial 大。現有 UI Text 都設為超出範圍時照常顯示（Overflow），所以文字不會被裁掉，但可能比原本略高。
+
+### 限制與待改善事項
+
+- 字型子集約 1.8 MB，會增加 WebGL 下載量。
+- 字集只涵蓋 Big5 常用字和目前專案用到的字；之後新增的罕用字需重新產生字型（有測試提醒）。
+- 只有 Regular 一種粗細；UI 的粗體由 Unity 從 Regular 模擬產生。
+- 產生腳本預設使用 Windows 內建的 Noto Sans TC 可變字型；在其他電腦上需要指定來源字型路徑。
+- WebGL 執行時瀏覽器主控台有一則 `ERROR: Shader`（沒有附帶 Shader 名稱）。與字型無關，是否原本就存在**尚未確認**。
+
+### 驗證方式
+
+Unity 編輯器開著，所以在專案副本上以批次模式執行；暫時加入的輸出與截圖程式只存在於副本中，副本已刪除。
+
+| 項目 | 結果 |
+| --- | --- |
+| 字型子集 | fontTools 檢查：專案中出現的所有非 ASCII 字元都在字型內（缺少 0 個）；粗細為 400，不再是可變字型。 |
+| EditMode 測試 | **38 項全數通過**。新增 3 項：<br>• `GameFont_LoadsTheBundledChineseFont`：`GameFont.Default` 是專案自帶的動態字型。<br>• `BuildScenes_AllUiTextUsesTheGameFont`：建置清單中三個場景的所有 Text／TextMesh 都使用遊戲字型。<br>• `GameFont_CoversAllProjectText`：程式字串常值、場景、資料資產、關卡 JSON 中的所有字元，字型都有（`Font.HasCharacter`）。 |
+| PlayMode 測試 | **30 項全數通過**。 |
+| WebGL 實際輸出 | 以 Unity 2022.3.62f3 輸出 WebGL（為了能用本機伺服器開啟，副本中暫時關閉壓縮）：**輸出成功**。用本機 HTTP 伺服器與 Chrome 無頭模式（SwiftShader）開啟並截圖：<br>• 主選單：「開始」按鈕中文正常。<br>• 選關畫面：「選擇關卡」、「第 1 關 鏽巷」、「尚未開放」、「←」都正常。<br>• 第一關（跳過開場）：HUD（IMGUI）的能量、血量、波次、鉚釘、操作說明中文都正常。 |
+| 暫停面板、結算面板、塔的升級提示在 WebGL 上的顯示 | 沒有截到，**尚未驗證**；使用相同字型，場景與程式引用已由測試確認。 |
+
+---
+
+## 第一關教學流程：劇情對話、任務提示、依任務推進波次
+
+> 2026-11-29 更新：教學流程已改為依 StreamingAssets 的劇情 JSON 執行。`Level1TutorialFlow` 改名改寫為 `LevelStoryDirector`，佔位文字與 Inspector 中的任務文字都已移除（見「第一關劇情資料化」一節）。本節是當時的紀錄。
+>
+> 2026-11-29 更新：
+> - 任務另外加上從玩家到目標的黃色指引線與目標外框。
+> - 任務提示條原本避開的小地圖已縮小為一半。
+> - 劇情結束後改為放開空白鍵才恢復操作。
+>
+> 見「任務目標指引線與外框、小地圖縮小、按住空白鍵連續跳躍、移除防區外框」一節。
+
+- 紀錄日期：2026-11-29
+- 狀態：**已完成**；實際按鍵操作與遊玩節奏**尚未驗證**。
+- 需求來源：`Ref/開發規劃5.txt`。
+  - 第一關仍屬教學，流程為：開始 → 劇情 → 任務一（開啟 9 號塔），完成後才往下 → 第一波 → 任務二（拾取彈藥補充砲塔），完成後才往下 → 第二波 → 其餘塔開放解鎖 → 第三波（Boss 靠近塔前的管線時，才開放開啟管線）。
+  - 劇情：遊戲正式開始後先播放文字對話（內容待定），目前依序顯示 test1 → test2 → test3。
+  - 劇情文字框：在畫面下方，不延伸到畫面邊界，按空白鍵跳下一句。
+  - 任務提示：畫面上方一條半透明黑色長條，中間上排是任務標題，下排小字是說明，任務達成後關閉。
+- 實作時的假設（未另外詢問）：
+  - **「遊戲正式開始」：** 開場動畫結束、`GateDefenseFlow` 進入 Wave 之後。
+  - **「開啟 9 號塔」：** 就是既有的修復（按住 R 三秒）。
+  - **任務二的完成條件：** 對任一座塔按 T 且實際裝入至少 1 發。
+  - **任務二的出現時機：** 第一波的敵人全部生成並清除之後。
+  - **「其餘塔開放解鎖」的時機：** 第二波清除之後。開放前，其餘塔按住 R 不會累計修復進度。
+  - **「塔前的管線」：** `SteamVent_RoadA_North_Manual`，位在 9 號塔與 7 號塔前方、巨獸行經的 A 路北段。巨獸進入它 25 單位內時，兩個手動蒸汽閥同時開放。開放前，兩個閥都不能開啟。
+  - **開放蒸汽閥時：** 規劃書沒有列出任務，這裡額外顯示一則「緊急任務：開啟蒸汽閥」提示，開啟任一閥後關閉。
+  - **任務完成後的倒數：** 任務完成後不會立刻出兵，而是倒數幾秒（暫定值）。任務一後 5 秒，任務二後 10 秒，其餘塔開放後 30 秒（讓玩家有時間修復另外兩座塔）。
+  - **劇情期間停用玩家操作：** 空白鍵同時是跳躍鍵。
+  - **劇情不能整段略過：** 一次跳一句。
+  - **任務文字：** 使用暫定文字，可在 Inspector 修改。
+- **沒有新增任何外部套件。**
+
+### 使用技術
+
+- uGUI（`Canvas` Screen Space Overlay、`CanvasScaler` 依畫面高度縮放、`Image`、`Text`）。介面由程式在執行時建立，字型使用 `GameFont.Default`（WebGL 上才有中文字）。
+- C# 事件串接各系統：`GateDefenseFlow.PhaseChanged`、新增的 `WaveDirector.WaveStarted`、`FixedTowerCombat.Repaired`、`TowerUpgradeInteractor.AmmoLoadAttempted`、`SteamVentInteractor.VentOpened`、`StoryDialogueBox.Finished`。
+- 教學步驟以 `enum TutorialStep` 的狀態機管理。
+- 「完成後才往下」的做法：暫停波次排程的時鐘，而不是改寫波次資料。
+
+### 實作方式
+
+| 檔案 | 內容 |
+| --- | --- |
+| `Gameplay/GameFlow/Level1TutorialFlow.cs`（新增） | 教學狀態機，依序經過 `Story` → `RepairFirstTower` → `FirstWave` → `ReloadAmmo` → `SecondWave` → `FinalWave` → `OpenSteamValve` → `Completed`。<br>• **Start：** 鎖定三座塔的修復與兩個手動蒸汽閥。<br>• **進入 Wave：** 暫停時鐘、停用玩家操作、播放劇情。<br>• **劇情結束：** 下一幀恢復操作（避免最後一次空白鍵觸發跳躍），開放 9 號塔，顯示任務一。<br>• **修復完成：** 關閉提示，把下一波調到 5 秒內，恢復時鐘。<br>• **第一波開始（`WaveStarted`）：** 立即暫停時鐘。<br>• **波次清除：** 顯示任務二。<br>• **裝填完成：** 下一波調到 10 秒內，恢復時鐘。<br>• **第二波：** 開始時同樣暫停時鐘；清除後開放其餘塔，下一波調到 30 秒內，恢復時鐘。<br>• **第三波：** 每幀檢查場上的巨獸（`EnemyAgent.IsBoss`）是否進入塔前管線的半徑內，進入時開放蒸汽閥並顯示提示，玩家開啟任一閥後結束教學。<br>• **關卡結束：** 勝利、失敗或無法開始時，收起對話與提示。<br>• **其他：** 劇情期間每幀維持停用操作（暫停面板恢復時會重新啟用操作）。靜態 `SkipTutorial` 供自動化測試跳過教學。 |
+| `Presentation/StoryDialogueBox.cs`（新增） | 劇情文字框。<br>• **版面：** 底部置中，寬度為畫面的 60%，高 190，離底部 48（參考解析度 1920×1080）。右下角顯示「空白鍵 繼續 n/總數」。<br>• **操作：** 空白鍵（`GameInput.AdvanceDialoguePressed`）跳下一句；`Time.timeScale` 為 0（暫停）時不接受按鍵。<br>• **方法：** `Play`／`Advance`／`Close`，最後一句之後觸發 `Finished`。 |
+| `Presentation/MissionBanner.cs`（新增） | 任務提示條。<br>• **版面：** 畫面頂端置中、寬度為畫面的 46%（避開右上角小地圖）、高 128，背景為黑色、不透明度 55%。標題 36 號金色粗體，說明 22 號淺灰，皆置中。<br>• **方法：** `Show`／`Hide`；`ScreenHeight` 回傳提示條占用的螢幕像素高度，供 HUD 使用；`ScreenRect` 供測試檢查位置。 |
+| `Presentation/RuntimeOverlayUi.cs`（新增） | 上面兩個介面共用的建立工具，負責建立 Canvas、面板和文字。不加 `GraphicRaycaster`，所以介面不會攔截滑鼠。 |
+| `Gameplay/Waves/WaveDirector.cs` | 新增四項：<br>• `HoldClock`／`ReleaseClock`／`IsClockHeld`：暫停期間時間不前進、不開始新波次；已開始的波次照常生成敵人，勝利判定不受影響。<br>• `AdvanceClockToNextWave(秒)`：讓下一波在指定秒數內開始，只會提前、不會延後。<br>• `WaveStarted` 事件。<br>• 開始波次的迴圈每次都會檢查暫停，避免同時間的下一波跟著開始。 |
+| `Gameplay/Towers/FixedTowerCombat.cs` | 新增 `RepairLocked`：鎖定時 `AdvanceRepair` 不累計進度，設為鎖定時進度歸零。預設不鎖定。 |
+| `Gameplay/Level/SteamVent.cs` | 新增 `OpenLocked`；鎖定時 `CanBeOpenedByPlayer` 為 false，`TryOpen` 失敗。預設不鎖定。 |
+| `Infrastructure/GameInput.cs` | 新增 `AdvanceDialoguePressed`（空白鍵）。 |
+| `Presentation/GateDefenseHud.cs` | 新增三項顯示變化：<br>• 時鐘暫停時，波次列顯示「下一波：完成目前目標後開始」，不顯示倒數秒數。<br>• 指向鎖定的塔時顯示「尚未開放修復」；指向鎖定的蒸汽閥時顯示「蒸汽閥尚未開放」。<br>• 任務提示顯示時，狀態欄往下移到提示條下方，避免互相遮擋。新增 `missionBanner` 欄位。 |
+| `Presentation/TowerUpgradePrompt.cs` | 塔旁的 3D 提示面板：鎖定的塔顯示「封印中的廢塔，尚未開放修復」。 |
+| `Scenes/Level_1.unity` | 新增 `Level1_Systems/Tutorial`，掛上 `Level1TutorialFlow`、`StoryDialogueBox`、`MissionBanner`，並連好以下參考：<br>• 流程、波次、玩家。<br>• 9 號塔（任務一），5、7 號塔（第二波後開放）。<br>• 塔互動、蒸汽閥互動。<br>• 兩個手動蒸汽閥，以及觸發用的 A 路北段管線。<br>HUD 連上 `MissionBanner`。 |
+| 測試 | 既有載入 Level_1 的 5 個 PlayMode 測試類別，在 SetUp 設定 `Level1TutorialFlow.SkipTutorial = true`，行為與原本相同。新增 `Level1TutorialPlayModeTests`（見驗證方式）。 |
+
+### 可調整參數（皆為暫定值）
+
+| 元件／參數 | 目前值 | 用途 |
+| --- | --- | --- |
+| `Level1TutorialFlow.openingLines` | test1／test2／test3 | 劇情句子（內容待定）。 |
+| `repairMission`／`reloadMission`／`ventMission` | 見場景 | 三則任務提示的標題與說明。 |
+| `firstTower`／`otherTowers` | 9 號塔／5、7 號塔 | 任務一的塔／第二波後開放的塔。 |
+| `countdownAfterRepair／countdownAfterReload／countdownAfterUnlock` | 5／10／30 秒 | 任務完成或開放後，最多幾秒開始下一波。 |
+| `manualVents`／`bossTriggerVent`／`bossTriggerRadius` | 兩個手動閥／A 路北段／25 | 巨獸接近哪個管線、多近時開放哪些閥。 |
+| `StoryDialogueBox.widthRatio／height／bottomMargin／fontSize／continueHint／sortingOrder` | 0.6／190／48／34／「空白鍵 繼續」／-10 | 文字框版面（以 1920×1080 為參考）。 |
+| `MissionBanner.widthRatio／height／titleFontSize／descriptionFontSize／backgroundColor／sortingOrder` | 0.46／128／36／22／黑色 55%／-10 | 任務提示版面。 |
+
+兩個介面的 Canvas 排序都是 -10，低於場景中的暫停面板與結算面板（0），所以暫停時會被面板蓋住。
+
+### 遊戲呈現
+
+1. 開場動畫結束、鏡頭回到玩家後，畫面下方出現半透明黑色對話框，依序顯示 test1、test2、test3，按空白鍵換句。這段期間不能移動或攻擊，HUD 顯示「下一波：完成目前目標後開始」。
+2. 對話結束後，畫面上方出現「任務一：開啟 9 號塔」。其他塔指向時顯示「尚未開放修復」，按住 R 沒有反應。9 號塔修復完成後提示消失，5 秒後第一波出兵。
+3. 第一波全部清除後，出現「任務二：補充彈藥」。第二波要等玩家撿鉚釘並裝填某座塔後，再過 10 秒才出兵。
+4. 第二波清除後，5、7 號塔開放修復，30 秒後巨獸出現。
+5. 巨獸沿 A 路接近 9 號塔前的管線時，出現「緊急任務：開啟蒸汽閥」，這時蒸汽閥才能開啟。開啟後提示消失。
+6. 批次截圖確認了版面：文字框在畫面下方中央，左右留白；任務條在畫面頂端置中，標題與說明置中，中文正常，沒有遮住右上角的小地圖。
+
+### 限制與待改善事項
+
+- 劇情內容是佔位文字（test1～3），沒有角色名稱、頭像或逐字顯示效果。
+- 劇情不能整段略過。從暫停面板「重新開始」時，會重播開場與教學。
+- 其餘塔開放時沒有另外的提示，玩家要靠 HUD 或塔旁面板的文字才知道。需要時可以加一則任務提示。
+- 教學期間，JSON 中第二、三波的 `startTime` 不再決定出兵時間，改由任務完成後的倒數決定；跳過教學時才照 JSON 時間出兵。
+- 第三波如果巨獸在接近管線前就被打倒，蒸汽閥會一直鎖著。
+- 第一關的關卡流程寫在 `Level1TutorialFlow` 中（步驟順序是程式，文字與參數可在 Inspector 調整）；其他關卡需要教學時再評估改為資料驅動。
+- 任務提示條寬度為畫面的 46%：4:3 以上的畫面比例不會碰到右上角的小地圖（測試在批次模式的畫面尺寸下檢查）。更窄的畫面比例可能重疊。HUD 狀態欄在提示期間會往下移。
+- 任務說明較長時會換成兩行；目前三則說明在 1920×1080 下都是一行，其他解析度的排版**尚未驗證**。
+- 實際按鍵（空白鍵換句、按住 R、T、R 開閥）**尚未驗證**；測試直接呼叫對應方法。
+
+### 驗證方式
+
+Unity 編輯器沒有開啟，所以直接在專案上以批次模式執行；暫時的截圖測試已刪除。
+
+| 項目 | 結果 |
+| --- | --- |
+| 編譯 | 沒有錯誤或警告。 |
+| EditMode 測試 | **38 項全數通過**（含字型涵蓋測試：新增的中文字都在字型內）。 |
+| PlayMode 測試 | **33 項全數通過**（原有 30 項＋新增 3 項）：<br>• `Tutorial_StoryThenMissionsGateEachWaveInOrder`：從劇情走到教學結束（含任務條在頂端置中、不遮住小地圖），逐段檢查順序、鎖定、時鐘暫停與提示內容（細節見下表）。<br>• `Tutorial_DefeatDuringStoryClosesDialogue`：劇情中鍋爐被摧毀時，對話框關閉、教學結束。<br>• `Tutorial_SkippedLeavesTowersAndVentsUnlocked`：跳過教學時不鎖定塔與閥，時鐘不暫停。 |
+| 截圖檢查 | 以暫時的 PlayMode 測試把兩個介面改成 Screen Space Camera 後擷取 1920×1080 畫面：文字框在底部中央，左右留白，右下有「空白鍵 繼續 1/3」；任務條在頂端置中，標題金色、說明淺灰。<br>第一版任務條是畫面頂端整條，會遮住右上角小地圖的上緣，已改為置中寬 46%，並加入測試。 |
+| 實際按鍵操作、教學節奏、與小地圖和 IMGUI HUD 疊在一起的實際畫面 | **尚未驗證**（批次模式沒有鍵盤輸入；IMGUI 與 Overlay 介面拍不到） |
+
+`Tutorial_StoryThenMissionsGateEachWaveInOrder` 逐段檢查的內容：
+
+| 階段 | 檢查內容 |
+| --- | --- |
+| 劇情 | 劇情依序為 test1→test2→test3；期間玩家不能操作、時鐘不前進、塔與閥都鎖定；文字框在畫面下方且不碰左右邊界。 |
+| 任務一 | 只開放 9 號塔，7 號塔按住 R 不會修復；任務一完成前 10 秒內不出兵。 |
+| 第一波與任務二 | 第一波開始後時鐘暫停；清除後出現任務二；任務二完成前 30 秒內不出第二波；撿鉚釘並裝填後恢復。 |
+| 第二波 | 第二波清除後才開放 5、7 號塔；第三波在 30 秒內開始。 |
+| 第三波 | 巨獸實際沿路線走到塔前管線 25 單位內時，蒸汽閥才開放並出現提示；開閥後提示關閉、教學結束。 |
+
+---
+
+## 任務目標指引線與外框、小地圖縮小、按住空白鍵連續跳躍、移除防區外框
+
+- 紀錄日期：2026-11-29
+- 狀態：**已完成**；實際觀感與按鍵手感**尚未驗證**。
+- 需求來源：使用者要求以下四項：
+  1. 任務需要與物件互動時，從物件中心到玩家中心以 LineRenderer 連一條黃色細線，並在目標物件加上半透明黃色外框；任務完成後消失。
+  2. 小地圖邊長縮小為原本的 0.5 倍。
+  3. 開放按住空白鍵連續跳躍。
+  4. 移除防區的外框顯示元件，相關程式碼一併移除。
+- 實作時的假設（未另外詢問）：
+  - **任務二（撿鉚釘裝填）的目標會切換：** 身上沒有鉚釘時指向 9 號防區的鉚釘箱，撿到後改指向 9 號塔（任務一修復的塔）。用完鉚釘又沒裝填時，再指回鉚釘箱。
+  - **蒸汽閥任務：** 指向觸發用的 A 路北段蒸汽閥（塔前的管線）。
+  - **指引線永遠畫在最上層：** 被建築擋住時仍看得到方向，所以也會畫在玩家身上。
+  - **連續跳躍：** 按住空白鍵時，每次落地立即再跳，高度與單次跳躍相同。
+- **沒有新增任何外部套件。**
+
+### 實作方式
+
+| 檔案 | 內容 |
+| --- | --- |
+| `Presentation/MissionTargetGuide.cs`（新增） | 任務目標指引。<br>• **方法：** `SetTarget(Transform)`／`Clear()`。<br>• **指引線：** 程式建立的 `LineRenderer`，世界座標兩點，起點是玩家 `CharacterController.bounds.center`，終點是目標中心；每幀在 `LateUpdate` 更新起點。<br>• **目標中心：** 所有描框網格的包圍盒中心。<br>• **外框：** 固定塔只描塔底、塔身、砲管；其他物件描底下所有網格（鉚釘箱、蒸汽閥的格柵與閥門）。外框物件在第一次指定時建立，之後只切換啟用。 |
+| `Presentation/OutlineMeshUtility.cs`（新增） | 從 `TowerOutlineHighlighter` 抽出的反向外殼外框建立工具（平滑法線網格副本＋遮罩／外殼兩個材質），塔的選取外框與任務外框共用。 |
+| `Presentation/TowerOutlineHighlighter.cs` | 改用 `OutlineMeshUtility`，行為不變。 |
+| `Shaders/TowerOutline.shader` | 新增三個屬性：`_SrcBlend`、`_DstBlend`（混合模式）、`_StencilPass`（Stencil 寫入方式）。預設值 One／Zero／Keep，與原本的不透明外框相同。半透明外框設為 SrcAlpha／OneMinusSrcAlpha 加 Replace：外殼畫過的像素會被標記，重疊的三角形不會重複疊色。 |
+| `Materials/Level1Fx/Fx_MissionTargetOutline.mat`（新增） | 半透明黃色外框：顏色 (1, 0.85, 0.15, 0.55)，寬 5 像素。 |
+| `Materials/Level1Fx/Fx_MissionGuideLine.mat`（新增） | 指引線：沿用 `CyberWizard/WorldOverlay`（永遠畫在最上層），顏色 (1, 0.85, 0.15, 0.9)。 |
+| `Gameplay/GameFlow/Level1TutorialFlow.cs` | 新增 `missionGuide`、`rivetPile` 欄位。顯示任務時同時指定目標，完成任務或關卡結束時 `Clear`。任務二期間每幀依身上鉚釘切換目標。劇情結束後改為「放開空白鍵」才恢復操作，避免連續跳躍讓關閉對話的那一下觸發跳躍。 |
+| `Infrastructure/GameInput.cs`、`Gameplay/Player/PrototypePlayerController.cs` | `JumpPressed`（按下瞬間）改為 `JumpHeld`（持續按住）；在地面且按住空白鍵就起跳。 |
+| `Presentation/MinimapView.cs`、`Scenes/Level_1.unity` | `sizeRatio` 0.32 → 0.16（邊長為畫面高度的 16%）。 |
+| `Gameplay/Level/DefenseZone.cs` | 移除外框線：`LineRenderer` 必要元件、`outlineWidth`、`outlineLift`、`RebuildOutline`。防區只保留邊界資料（`ContainsPoint`）與預設關閉的填色。 |
+| `Scenes/Level_1.unity`、`Scenes/Level_1_v3_Layout.unity` | 各刪除 3 個防區的 `LineRenderer` 元件與外框欄位。`Level_1` 的 `Level1_Systems/Tutorial` 新增 `MissionTargetGuide`（玩家、兩個新材質、沿用 `Fx_TowerOutlineMask`），教學流程連上指引與鉚釘箱。 |
+| 測試 | 教學測試在三個任務檢查指引線與外框；小地圖測試檢查邊長；兩個防區測試改為檢查沒有外框線（細節見驗證方式）。 |
+
+### 可調整參數（皆為暫定值）
+
+| 元件／參數 | 目前值 | 用途 |
+| --- | --- | --- |
+| `MissionTargetGuide.lineWidth` | 0.06 | 指引線寬度（世界單位）。 |
+| `Fx_MissionGuideLine` 的 `_BaseColor` | (1, 0.85, 0.15, 0.9) | 指引線顏色。 |
+| `Fx_MissionTargetOutline` 的 `_OutlineColor`／`_OutlineWidth` | (1, 0.85, 0.15, 0.55)／5 | 任務外框顏色（含透明度）與寬度（像素）。 |
+| `MinimapView.sizeRatio` | 0.16（原 0.32） | 小地圖邊長占畫面高度的比例。 |
+
+### 遊戲呈現
+
+- 任務一出現時，玩家身上拉出一條黃色細線連到 9 號塔，塔的輪廓加上半透明黃框。修好後線與框消失。
+- 任務二先連到鉚釘箱；撿到鉚釘後改連到 9 號塔；裝填後消失。
+- 巨獸接近時，連到塔前的蒸汽閥；開閥後消失。
+- 小地圖只剩原本的一半大小。
+- 按住空白鍵會一直跳。
+- 防區不再顯示邊界線，遊戲中看不到防區範圍。
+
+### 限制與待改善事項
+
+- 指引線是一條直線，不沿道路，也會穿過建築與玩家身體。
+- 同一座塔同時是任務目標又被選取時，任務外框與選取外框都只畫在塔外圍，先畫的那一個會蓋住另一個。
+- 防區外框移除後，原本的外框材質 `Materials/Level1Blockout/Blockout_ZoneOutline.mat` 已沒有任何物件使用。它是資產，不是程式碼，所以沒有刪除；確認不再需要時可以刪除。
+- 小地圖縮小後，玩家與敵人標記點的像素大小沒有改。
+- 按住空白鍵連續跳躍的實際手感**尚未驗證**：批次模式無法模擬按鍵。
+
+### 驗證方式
+
+使用者的 Unity 編輯器開著，所以在專案副本上以批次模式執行。暫時的截圖測試只存在於副本中，副本已刪除。
+
+| 項目 | 結果 |
+| --- | --- |
+| 編譯 | 沒有錯誤或警告。 |
+| EditMode 測試 | **38 項全數通過**。防區測試改為不加 `LineRenderer`。 |
+| PlayMode 測試 | **33 項全數通過**。<br>• 教學測試在任務一、任務二、蒸汽閥任務檢查：目標正確、目標有外框、指引線啟用、線寬 ≤ 0.1、黃色、起點在玩家中心、終點在目標中心。任務二撿到鉚釘後改指 9 號塔、鉚釘箱外框消失。每個任務完成後指引線與外框都移除。<br>• 小地圖邊長為畫面高度的 16%。<br>• 3 個防區都沒有 `LineRenderer`。 |
+| 截圖檢查 | 任務一時，黃色細線從玩家膠囊中心連到 9 號塔中心，塔輪廓有黃色外框，任務條正常。 |
+| 連續跳躍、指引線在實際遊玩中的觀感 | **尚未驗證** |
+
+---
+
+## 敵方路線箭頭：只顯示尚未行進到的路段、透明度隨剩餘路徑變化
+
+- 紀錄日期：2026-11-29
+- 狀態：**已完成**；實際觀感**尚未驗證**。
+- 需求來源：使用者要求「永遠只顯示尚未行進到的路徑，且箭頭透明度與剩餘路徑長度成反比（透明度最小值為 0.5，最大值 0.2）」。數值有歧義，已詢問並確認：
+  - **透明度：** 數值是指不透明度（alpha）。剩餘路徑越短越不透明，整條路線都還沒走時是 0.2，接近終點時最高 0.5。
+  - **顯示範圍：** 出兵前照舊預告整條路線；出兵後不再隱藏，只顯示該路線上最前面的敵人還沒走到的部分。該路線的敵人全部消失後隱藏。
+- 實作時的假設（未另外詢問）：
+  - **反比公式：** alpha = 0.2 × 路線總長 ÷ 剩餘長度，限制在 0.2～0.5。剩餘 40% 時就達到 0.5。
+  - **行進距離只增不減：** 以每條路線上最前面的敵人計算；敵人被蒸汽推開或去打玩家時，箭頭不會倒退。
+- **沒有新增任何外部套件。**
+
+### 實作方式
+
+| 檔案 | 內容 |
+| --- | --- |
+| `Presentation/WavePathPreview.cs` | 改寫顯示邏輯，每幀依序處理：<br>1. **預告：** 下一波尚未開始且沒有梯隊在生成時，列出下一波的路線（與原本相同）。<br>2. **計算行進距離：** 每個存活的敵人依自己的出生點與道路 ID 找到路線，把位置水平投影到路線折線上，得到沿路線的距離。只在上次距離往前 20、往後 5 單位的範圍內找，避免跳到路線上其他靠近的路段。距離只增不減，每條路線取最大值。<br>3. **決定顯示：** 有預告或有敵人的路線才顯示。網格只用「行進距離 → 終點」這一段重建。箭頭流動的偏移量扣掉行進距離，所以起點跟著敵人移動時，箭頭仍固定在路面上流動、不會跳動。<br>4. **設定顏色：** 依剩餘長度算透明度，寫入 `MaterialPropertyBlock` 的 `_BaseColor`（RGB 仍是材質顏色 × 發光強度）。<br>新增 `minAlpha`（0.2）、`maxAlpha`（0.5）、`progressSearchAhead`（20）欄位；新增 `AlphaForRemaining`（靜態公式）、`TryGetRouteState`（測試用）。 |
+| `Gameplay/Enemies/EnemyAgent.cs`、`EnemySpawner.cs` | 敵人記錄生成時的 `SpawnPointId`、`PathId`，由生成器在 `Initialize` 時傳入，讓路標知道敵人走哪條路線。 |
+| `Tests/EditMode/Level1CombatEditModeTests.cs` | 新增 `PathArrows_AlphaIsInverselyProportionalToRemainingLength`：剩 100%／80%／50%／40%／10%／0% 時分別為 0.2／0.25／0.4／0.5／0.5／0.5。 |
+| `Tests/PlayMode/Level1CombatPlayModeTests.cs` | `PathArrows_ShowUpcomingWaveRoutesUntilThatWaveSpawns` 改寫為 `PathArrows_PreviewThenShowOnlyUntravelledRouteWithAlphaRisingTowardTheEnd`（見驗證方式）。 |
+
+### 可調整參數
+
+| 參數 | 目前值 | 用途 |
+| --- | --- | --- |
+| `WavePathPreview.minAlpha` | 0.2 | 整條路線都還沒走時的透明度，也是反比公式的係數。 |
+| `WavePathPreview.maxAlpha` | 0.5 | 透明度上限。 |
+| `WavePathPreview.progressSearchAhead` | 20 | 每幀投影時往前尋找的距離（暫定值）。 |
+
+### 修改前後差異
+
+| 項目 | 修改前 | 修改後 |
+| --- | --- | --- |
+| 顯示時機 | 只在下一波出兵前預告，該波開始生成就全部隱藏。 | 出兵後持續顯示有敵人的路線，只顯示最前面敵人的前方。 |
+| 透明度 | 固定使用材質的 0.6。 | 0.2～0.5，隨剩餘路徑變短而提高。 |
+| 網格更新 | `flowSpeed` 為 0 時不重建網格。 | 顯示中的路線每幀重建（路線只有 2 條，成本很小）。 |
+
+### 遊戲呈現
+
+- 出兵前，兩條路線都有淡淡的紅色箭頭（透明度 0.2）。
+- 敵人出發後，敵人身後的箭頭消失，前方的箭頭繼續流動。
+- 敵人越接近鍋爐，剩下的箭頭越清楚：剩一半時 0.4，剩 40% 以下為 0.5。
+- 路線上的敵人全部被消滅，而且沒有下一波預告時，箭頭消失。
+
+### 限制與待改善事項
+
+- 每條路線只看最前面的敵人。後面的敵人還在路線前段時，它們腳下沒有箭頭。
+- 同一條路線同時有預告（下一波）與行進中的敵人時，以行進中的敵人裁切，下一波的整條預告不會另外顯示。
+- 透明度在剩 40% 時就到上限 0.5，前 60% 的路程變化較小（0.2 → 0.33）。需要線性變化可以改公式。
+- 敵人偏離路線很遠（例如追打玩家）時，投影可能不準；行進距離只增不減，所以不會倒退，但可能略為超前。
+- 實際觀感**尚未驗證**。
+
+### 驗證方式
+
+使用者的 Unity 編輯器開著，所以在專案副本上以批次模式執行。暫時的截圖測試只存在於副本中，副本已刪除。
+
+| 項目 | 結果 |
+| --- | --- |
+| 編譯 | 沒有錯誤或警告。 |
+| EditMode 測試 | **39 項全數通過**（新增透明度公式測試）。 |
+| PlayMode 測試 | **33 項全數通過**。改寫後的路標測試依序檢查：<br>• **出兵前：** 兩條路線顯示，透明度 0.2，RGB 為發光顏色。<br>• **出兵後：** 兩條路線持續顯示，沒有預告。<br>• **8 秒後：** 路徑一的行進距離增加超過 5 單位；透明度提高，且等於公式值；行進距離與最前面敵人的實際位置相差 3 以內；網格所有頂點都在行進距離之後（誤差 3）。<br>• **預告：** 第二、三波的預告照常。<br>• **最後：** 最後一波開始後沒有預告；敵人全部消滅後，所有箭頭隱藏。 |
+| 截圖檢查 | 俯視截圖：出兵前，兩條路線從出生點一路都有箭頭。出兵約 15 秒後，出生點到最前面敵人之間沒有箭頭，敵人前方照常顯示。 |
+| 實際遊玩中的觀感 | **尚未驗證** |
+
+---
+
+## 9 號塔初始彈藥 15、塔的彈藥條、數值條不受光照影響
+
+> 2026-11-29 更新：使用者之後在編輯器中把 9 號塔的初始彈藥改為 25。測試改為讀取場景設定值，不再寫死 15。
+
+- 紀錄日期：2026-11-29
+- 狀態：**已完成**；實際觀感**尚未驗證**。
+- 需求來源：使用者要求三項：
+  - 為了劇情需求，9 號塔的初始彈藥只有 15。
+  - 所有塔的血量條下方加上米黃色的彈藥量條。
+  - 所有血量條不受光照影響。
+- 實作時的假設（未另外詢問）：
+  - **彈藥條的滿格：** 塔沒有彈藥上限，所以以 50 發（原本的初始量）為滿格。超過 50 發時維持全滿；9 號塔開場 15 發，顯示 30%。
+  - **米黃色：** 暫定 RGB (0.96, 0.87, 0.62)。
+  - **「所有血量條」：** 塔、玩家、3 號鍋爐、敵人的血量條，加上新的彈藥條，都改為不受光照影響。
+- **沒有新增任何外部套件。**
+
+### 實作方式
+
+| 檔案 | 內容 |
+| --- | --- |
+| `Scenes/Level_1.unity` | `Tower_09` 的 `FixedTowerCombat.initialAmmo` 50 → 15。其餘塔維持預設 50。 |
+| `Resources/WorldBars/WorldBarUnlit.mat`（新增） | 不透明的 URP Unlit 材質，作為數值條材質的樣板。放在 `Resources` 底下，確保輸出時包含 Unlit Shader。 |
+| `Presentation/WorldHealthBar.cs` | 背景與填色改用 Unlit 材質，顏色在任何光照下都相同，背景與填色也不投射陰影。<br>• **顏色：** 原本的角色色（`PrototypeMaterialRole`）只取 Base Color，所以藍、紅等顏色與原本相同。<br>• **材質共用：** 同色的材質副本以靜態字典共用，不會每個條各建一份。<br>• **新增 API：** `Create(owner, offset, Color, width)` 多載、`CreateAttached`（在既有條的正下方掛另一條，跟著一起面向攝影機）、`SetFillColor`、`RoleColor`，以及 `Ratio`、`FillColor`、`FillRenderer` 屬性。 |
+| `Gameplay/Towers/FixedTowerCombat.cs` | 血量條建立後，以 `CreateAttached` 在下方 0.22 單位建立「World Ammo Bar」。`Ammo` 改為屬性，每次改變（初始化、發射、裝填）都更新彈藥條。新增 `ammoBarCapacity`（50）、`ammoBarColor`（米黃色）欄位，以及 `AmmoBar`、`AmmoBarCapacity`。 |
+| `Tests/PlayMode/Level1MechanicsPlayModeTests.cs`、`Level1CombatPlayModeTests.cs` | 初始彈藥的檢查改為 9 號塔 15、其餘 50；裝填測試改為 15 + 50 = 65；新增數值條測試（見驗證方式）。 |
+
+### 可調整參數
+
+| 元件／參數 | 目前值 | 用途 |
+| --- | --- | --- |
+| `Tower_09` 的 `FixedTowerCombat.initialAmmo` | 15 | 劇情需求的初始彈藥。 |
+| `FixedTowerCombat.ammoBarCapacity` | 50（暫定） | 彈藥條全滿代表的鉚釘數。 |
+| `FixedTowerCombat.ammoBarColor` | (0.96, 0.87, 0.62) | 彈藥條顏色。 |
+
+### 遊戲呈現
+
+- 每座塔的藍色血量條下方多一條米黃色彈藥條；發射時變短，裝填時變長。
+- 9 號塔開場只有 15 發，彈藥條約三成，教學第一波中很快就會打完，引導玩家去撿鉚釘。
+- 塔、玩家、鍋爐、敵人的血量條在陰影或天亮光照下顏色都相同，不再變暗。
+
+### 限制與待改善事項
+
+- 彈藥條以 50 發為滿格，裝填超過 50 發時看不出多出的量；塔旁的 3D 提示面板仍顯示實際數字。
+- 數值條仍會被建築擋住（深度測試照常），只是不受光照影響。
+- 實際觀感**尚未驗證**。
+
+### 驗證方式
+
+使用者的 Unity 編輯器開著，所以在專案副本上以批次模式執行。暫時的截圖測試只存在於副本中，副本已刪除。
+
+| 項目 | 結果 |
+| --- | --- |
+| 編譯 | 沒有錯誤或警告。 |
+| EditMode 測試 | **39 項全數通過**。 |
+| PlayMode 測試 | **34 項全數通過**。新增 `Bars_TowersShowBeigeAmmoBarBelowHealthAndAllBarsAreUnlit`：<br>• 每座塔的彈藥條掛在血量條底下、位置在下方、顏色為米黃色、比例等於彈藥 ÷ 50；9 號塔為 0.3；裝填 5 發後比例增加 0.1（最多 1）。<br>• 場上所有數值條（三座塔的血量與彈藥、玩家、鍋爐、生成的敵人）的材質都是 `Universal Render Pipeline/Unlit`。<br>既有測試的修改：<br>• 9 號塔初始為 15 發。<br>• 裝填後為 65 發，彈藥條全滿。<br>• 彈藥用完時彈藥條為空。 |
+| 截圖檢查 | 9 號塔上方是藍色血量條，下方米黃色彈藥條約三成；左側 7 號塔的彈藥條全滿。 |
+| 實際觀感 | **尚未驗證** |
+
+---
+
+## 第一關劇情資料化：劇情 JSON 移到 StreamingAssets、依 sequence 執行
+
+- 紀錄日期：2026-11-29
+- 狀態：**已完成**；實際遊玩流程**尚未驗證**。
+- 2026-12-13 更新：所有對話已換成新劇本，`intro_cutscene`、`ammo_depleted_dialogue`、`unlock_remaining_towers`、`outro_cutscene` 已移除，任務二標題與說明已改寫。下文的台詞與對話 id 是當時的紀錄，詳見文末「第一關劇本更新：第 1～5 段」與「第一關劇本更新：第 6 段、殘敵提示、第 7 段」。
+- 需求來源：使用者提供 `Ref/level_01_rusty_alley.json`（第一關劇情：對話、任務、波次、解鎖、巨獸階段、結尾），要求改成更合理的格式並放到 StreamingAssets。
+- 原始檔 `Ref/level_01_rusty_alley.json` 沒有修改。
+
+### 格式調整（`StreamingAssets/Levels/level1_rust_alley_story.json`）
+
+| 原始格式 | 新格式與原因 |
+| --- | --- |
+| 對話與任務直接寫在 sequence 的每一步裡 | 對話（`dialogues`）與任務（`quests`）各自定義、帶 `id`，sequence 只以 `id` 引用。內容與流程分開，方便改文字或調整順序。 |
+| 步驟類型混合（`dialogue_and_unlock`、`boss_wave` 內含 phases） | 拆成五種單純步驟：`dialogue`、`quest`、`wave`、`unlock`、`toast`。原本的 `dialogue_and_unlock` 拆成對話＋解鎖＋提示；`boss_wave` 拆成波次＋通訊＋任務 3a＋解鎖主閥門＋通訊＋任務 3b。 |
+| `combat_wave` 重複寫敵人種類與出生點 | 波次內容只在波次 JSON 中定義，劇情只引用 `waveId`，避免兩份資料不一致。原始檔中的 `ash_soldier_basic`、`pipe_front`／`pipe_left`／`pipe_back` 與目前的波次資料不同（見限制）。 |
+| 任務的完成條件沒有寫出 | 每個任務加上 `completion`：`repair_tower`、`load_ammo`、`boss_near`（含 `radius`）、`open_valve`，以及 `target`、`guideTarget`。 |
+| 對話沒有區分是否打斷操作 | `mode`：`blocking`（停用操作、空白鍵換句、播完才往下）、`radio`（戰鬥中通訊、自動換句、不停用操作）。巨獸出現與巨獸靠近的兩段設為 `radio`，因為當下正在戰鬥。 |
+| 欄位名稱混用（`level_id`、`event_id`） | 統一為 camelCase（`storyId`、`levelId`），與既有的波次 JSON 一致，可直接用 `JsonUtility` 解析。 |
+| 結尾對話是 sequence 最後一步 | 改為 `victoryDialogueId`，在勝利時才播放（失敗時不播）。 |
+| 一開始哪些東西鎖定沒有寫出 | 新增 `initiallyLocked`。 |
+
+另外新增 `version: 1`。`levelId` 對應波次 JSON 的 `level1_rust_alley`；原本的 `level_01` 保留為 `storyId`。`levelName` 鏽巷燈芯、`playerCharacter`、`nextLevelId` 照原樣保留。所有台詞、任務標題與說明一字未改。
+
+### 實作方式
+
+| 檔案 | 內容 |
+| --- | --- |
+| `Data/LevelStoryData.cs`（新增） | DTO（`LevelStoryDto`、`StoryDialogueDto`、`StoryLineDto`、`StoryQuestDto`、`StoryStepDto`）與 `LevelStoryParser`。解析後檢查以下項目，任何一項不符就回報錯誤：<br>• 版本、sequence 不可為空。<br>• 對話與任務 id 不可重複；對話模式、完成條件類型必須是支援的值。<br>• 需要目標的任務必須有 target，`boss_near` 的 radius 必須大於零。<br>• sequence 引用的對話與任務 id 必須存在，unlock 必須有 targets，toast 必須有文字。 |
+| `Infrastructure/StreamingAssetsText.cs`（新增） | 讀取 StreamingAssets 文字檔：編輯器與本地執行檔直接讀檔；WebGL 用 `UnityWebRequest`（與波次 JSON 相同的方式）。 |
+| `Gameplay/GameFlow/LevelStoryDirector.cs`（由 `Level1TutorialFlow.cs` 改名改寫，沿用原本的 GUID） | 劇情流程從寫死的步驟改為依 JSON 執行：<br>• **讀取與鎖定：** `Start` 讀取並解析 JSON，套用 `initiallyLocked`。<br>• **開始：** 關卡進入 Wave 時先暫停波次排程，再以協程依序執行 sequence。<br>• **wave 步驟：** 恢復排程，並把該波調到 `countdown` 秒內開始；`waitUntilCleared` 為 true 時，該波一開始就暫停排程，直到清除。<br>• **quest 步驟：** 每幀檢查完成條件並更新指引（身上有鉚釘時改用 `guideTargetWhenCarrying`）。<br>• **場景對照表：** JSON 中的 id 由 Inspector 的 `bindings` 對應到場景物件，解鎖時依物件上的元件設定 `RepairLocked` 或 `OpenLocked`。<br>• **勝利：** 等 2 秒（真實時間）後播放結尾對話，播完前 `IsBlockingResult` 為 true。<br>• **失敗：** 收起所有劇情畫面。<br>• **讀取失敗：** 記錄錯誤並恢復排程，關卡照常進行，只是沒有劇情與鎖定。<br>`SkipTutorial` 改名為 `SkipStory`。 |
+| `Presentation/StoryDialogueBox.cs` | 每句上方顯示說話者（金色）。新增自動換句模式（`Play(lines, autoAdvanceSeconds)`），這個模式不使用空白鍵、也不顯示「空白鍵 繼續」。 |
+| `Presentation/SystemToast.cs`（新增） | 系統提示：畫面上方、任務提示條下方，顯示指定秒數後淡出，暫停時停住。 |
+| `Presentation/LevelResultPanel.cs` | 新增 `story` 欄位：勝利後等結尾對話播完才顯示面板。 |
+| `Scenes/Level_1.unity` | `Level1_Systems/Tutorial` 改名為 `LevelStory`，劇情流程欄位改寫（JSON 路徑、參考與 6 筆 id 對照），新增 `SystemToast`，結算面板連上劇情流程。 |
+| 測試 | 新增 EditMode `LevelStoryEditModeTests`（2 項）；`Level1TutorialPlayModeTests` 改名改寫為 `Level1StoryPlayModeTests`（4 項）；其他測試改用 `LevelStoryDirector.SkipStory`。 |
+
+**場景 id 對照（`LevelStoryDirector.bindings`）**
+
+| 劇情 id | 場景物件 |
+| --- | --- |
+| `tower_05`／`tower_07`／`tower_09` | `Tower_05`／`Tower_07`／`Tower_09` |
+| `rivet_pile_zone09` | `RivetPile_Zone09` |
+| `steam_pipe_valve_front` | `SteamVent_RoadA_North_Manual`（塔前的管線） |
+| `steam_pipe_valve_road_b` | `SteamVent_RoadB_Manual` |
+
+### 與先前教學流程的差異
+
+| 項目 | 修改前 | 修改後 |
+| --- | --- | --- |
+| 劇情 | 佔位文字 test1～3 | 劇本中的開場 4 句，附說話者。 |
+| 第一波清除後 | 直接出現任務二 | 先播放「彈藥打光」對話，再出現任務二。 |
+| 第二波清除後 | 直接開放其餘塔 | 播放對話 → 開放 5、7 號塔 → 系統提示「其餘防禦塔已開放解鎖……」。 |
+| 巨獸出現 | 沒有提示 | 通訊（自動換句）＋任務 3a「引誘巨獸靠近蒸汽管線」。 |
+| 巨獸靠近 | 兩個手動蒸汽閥都開放，顯示自訂的「緊急任務」 | 只開放塔前主閥門（依劇本 `unlock_interactable`），通訊＋任務 3b「開啟高壓蒸汽管線！」。B 路的手動閥整關都不開放。 |
+| 勝利 | 直接顯示結算 | 天亮 2 秒後播放結尾 5 句，播完才顯示結算面板。 |
+| 任務文字 | 寫在場景 Inspector | 來自劇情 JSON。 |
+
+### 可調整參數
+
+| 位置 | 參數 | 目前值 |
+| --- | --- | --- |
+| 劇情 JSON | wave 步驟的 `countdown` | 5／10／30 秒 |
+| 劇情 JSON | 任務 3a 的 `radius` | 25 |
+| 劇情 JSON | radio 對話的 `lineSeconds` | 巨獸出現 6 秒、巨獸靠近 5 秒 |
+| 劇情 JSON | toast 的 `seconds` | 4 秒 |
+| `LevelStoryDirector` | `defaultRadioLineSeconds`／`defaultToastSeconds`／`victoryDialogueDelay` | 4／4／2 秒 |
+| `LevelStoryDirector` | `bindings` | 見上表 |
+
+### 限制與待改善事項
+
+- **與劇本不一致、尚未實作的部分：**
+  - **任務二的互動物件：** 劇本中的 `house_mo`、`stall_fin`、`boiler_kids`（民宅、攤位、鍋爐房小孩）場景中沒有。目前沿用 9 號防區的鉚釘箱，這三個 id 保存在 `plannedInteractables`，執行時不使用。
+  - **出生點與敵人種類：** 劇本中的出生點 `pipe_front`／`pipe_left`／`pipe_back` 與敵人 `ash_soldier_basic` 沒有放進劇情 JSON。目前的波次只有左下角一個出生點與 `enemy_level0`。
+  - **巨獸 boss_id：** 劇本為 `ash_behemoth`，目前的巨獸是 `enemy_boss`。
+  - **台詞與數值的差異：** 任務 3a 說「普通攻擊無法破防」、通訊說「一般砲擊完全彈開了」；目前的數值是鉚釘傷害 90%、玩家攻擊不受影響，台詞與數值不一致。
+  - **任務一描述中的「（0/1）」：** 固定文字，不會隨進度更新。
+  - **關卡名稱：** 選關畫面的關卡名稱仍是波次 JSON 的「鏽巷」，劇本名稱「鏽巷燈芯」只存在劇情資料中。
+  - **`nextLevelId`（level_02）：** 讀入但沒有使用，目前沒有第二關。
+- **巨獸太早被打倒：** 巨獸在靠近主閥門前被打倒時，任務 3a 不會完成，劇情停在那一步。勝利後照常播放結尾對話。
+- **radio 對話被取代：** radio 對話播放中若遇到新的對話，會直接被取代。
+- **讀取檔案的程式碼：** `StreamingAssetsText` 與 `LevelScheduleLoader` 的讀檔方式相同但沒有共用。為了不更動既有的波次讀取與測試，沒有重構。
+- **使用者在編輯器中的修改：** 9 號塔的 `initialAmmo` 由 15 改為 25，已保留。相關測試改為讀取場景設定值（`FixedTowerCombat.InitialAmmo`），不再寫死 15。
+
+### 驗證方式
+
+使用者的 Unity 編輯器開著，所以在專案副本上以批次模式執行。暫時的截圖測試只存在於副本中，副本已刪除。
+
+| 項目 | 結果 |
+| --- | --- |
+| 編譯 | 沒有錯誤或警告。 |
+| 字型 | 劇情中的所有中文字都在現有字型子集中，不需重新產生。 |
+| EditMode 測試 | **41 項全數通過**。新增 2 項：<br>• 劇情 JSON 可解析；波次步驟依序對應波次 JSON；sequence 順序符合劇本；開場 4 句、結尾 5 句；巨獸通訊為 radio。<br>• 解析器拒絕以下錯誤資料：版本錯誤、引用不存在的對話、不支援的步驟、不支援的對話模式、`boss_near` 缺 radius、`repair_tower` 缺 target。 |
+| PlayMode 測試 | **35 項全數通過**。`Level1StoryPlayModeTests` 4 項（見下表）。 |
+| 修正 | 路線箭頭測試第一次執行時逾時：加速期間第一波敵人在 82 秒攻破鍋爐（第三波 85 秒），排程停止。已在測試開頭把鍋爐血量調高，與其他測試相同。 |
+| 截圖檢查 | 開場對話框上方有金色的「諾拉（通訊）」、下方台詞自動換行、右下「空白鍵 繼續 1/4」。任務提示顯示「重啟9號廢棄防禦塔」與說明，黃色指引線連到 9 號塔。系統提示顯示在任務提示下方（截圖時手動觸發）。 |
+| 實際按鍵操作、radio 通訊的閱讀時間、結尾對話與天亮的銜接 | **尚未驗證** |
+
+`Level1StoryPlayModeTests` 的 4 項：
+
+| 測試 | 檢查內容 |
+| --- | --- |
+| 整段劇情 | 依序走完並逐段檢查：<br>• 所有劇情 id 都有場景物件。<br>• 對話的說話者與台詞來自 JSON。<br>• 任務完成前不出兵，波次期間暫停排程。<br>• 彈藥耗盡與解鎖對話的時機。<br>• 系統提示的文字。<br>• 巨獸通訊自動換句且不停用操作；任務 3a 沒有指引。<br>• 巨獸實際走到主閥門 25 內才開放主閥門，B 路的閥仍鎖定。<br>• 開閥後劇情結束。 |
+| 勝利 | 快速走完劇情後勝利：結尾對話出現、說話者為葛雷夫、共 5 句；播放中結算面板不出現，播完才出現。 |
+| 開場中失敗 | 對話框關閉，沒有結尾對話。 |
+| 跳過劇情 | 塔與閥都不鎖定，排程不暫停。 |
+
+---
+
+## 開場劇情長按空白鍵 1 秒跳過
+
+- 紀錄日期：2026-11-29
+- 狀態：**已被取代**（2026-12-06）：長按跳過改為只用於開場鏡頭動畫，劇情文字只能每按一下換一句。見文末「長按跳過改為開場動畫；開場鏡位調整」。以下保留原始紀錄。
+- 需求來源：使用者要求開場劇情可以長按空白鍵 1 秒跳過。
+- 實作時的假設（未另外詢問）：
+  - **「開場劇情」：** 指關卡開始後的開場對話（`intro_cutscene`）。開場鏡頭動畫（`LevelIntroSequence`）仍不能跳過。
+  - **只開放開場對話：** 其他對話（彈藥耗盡、解鎖、結尾）不能長按跳過。
+  - **短按改為放開時換句：** 為了和長按區分，可跳過的對話改成短按在「放開」時換一句；不可跳過的對話維持「按下」就換句。
+  - **長按時間：** 以真實時間計算，不受慢動作影響。
+  - **按鍵要在對話期間按下：** 對話出現前就按住的空白鍵不算（例如剛好在連續跳躍），避免一開始就被跳過。
+- **沒有新增任何外部套件。**
+
+### 實作方式
+
+| 檔案 | 內容 |
+| --- | --- |
+| 劇情 JSON | `intro_cutscene` 加上 `"skippable": true`。 |
+| `Data/LevelStoryData.cs` | `StoryDialogueDto` 新增 `skippable`（只用於 blocking 對話）。 |
+| `Infrastructure/GameInput.cs` | 新增 `AdvanceDialogueHeld`、`AdvanceDialogueReleased`（空白鍵）。 |
+| `Presentation/StoryDialogueBox.cs` | `Play` 新增 `skippable` 參數。按鍵處理移到公開方法 `HandleAdvanceKey(pressed, held, released, deltaTime)`，由 `Update` 每幀呼叫，測試可直接呼叫：<br>• **不可跳過：** 按下就換句（與原本相同）。<br>• **可跳過：** 對話中按下後開始累計，按住滿 `holdToSkipSeconds`（1 秒）就呼叫 `SkipAll`（關閉並觸發 `Finished`）；未滿就放開則換一句。<br>文字框底邊新增 6 像素高的金色進度條顯示長按進度。可跳過時，提示改為「空白鍵 繼續｜長按 1 秒跳過　n/總數」。新增 `IsSkippable`、`SkipProgress`、`WasSkipped`。 |
+| `Gameplay/GameFlow/LevelStoryDirector.cs` | 播放 blocking 對話時傳入 `skippable`。跳過與正常播完一樣進行下一步；跳過時通常還按著空白鍵，仍等放開後才恢復操作，不會觸發跳躍。 |
+
+### 可調整參數
+
+| 位置 | 參數 | 目前值 | 用途 |
+| --- | --- | --- | --- |
+| `StoryDialogueBox` | `holdToSkipSeconds` | 1 秒 | 長按跳過所需時間（真實時間）。 |
+| `StoryDialogueBox` | `skipProgressColor` | 金色 | 進度條顏色。 |
+| 劇情 JSON | 各對話的 `skippable` | 只有開場為 true | 哪些對話可跳過。 |
+
+### 遊戲呈現
+
+- 開場對話右下角顯示「空白鍵 繼續｜長按 1 秒跳過」。
+- 短按空白鍵放開後換下一句；按住時文字框底邊的金色條由左往右填滿，滿 1 秒就關閉整段對話，直接出現任務一。
+
+### 配合使用者修改的波次資料
+
+使用者在編輯器外修改了 `StreamingAssets/Levels/level1_rust_alley.json`：
+
+| 波次 | 修改後的配置 |
+| --- | --- |
+| 第一波 | 路徑一 4 隻 |
+| 第二波 | 路徑一 8 隻、路徑二 2 隻 |
+| 第三波 | 巨獸 1 隻（路徑一）＋路徑二 4 隻 |
+
+資料沒有改回原本的值，以下三個寫死舊配置的測試改為依資料或不變的規則檢查：
+
+- **`GateDefenseEditModeTests.Level1Schedule_HasTwoMinionWavesThenBossWave`：** 只檢查三波、依序開始、前兩波都是小兵、第三波有一隻走路徑一的巨獸、所有梯隊使用左下出生點與兩條既有路線。
+- **`PathArrows_...`：** 預告與行進中的路線改為讀取波次 JSON 判斷，不再假設第一波走兩條路線。
+- **`Level1_MinionsReachBoilerNorthDestroyItAndThenEverythingStops`：** 第一波已沒有走路徑二的敵人，改為測試開始時另外生成一隻走路徑二的敵人，檢查它經過東側斜路的轉彎點。
+
+### 限制與待改善事項
+
+- 開場鏡頭動畫仍不能跳過。
+- 可跳過的對話改為放開時換句，按下到換句之間有一點延遲。
+- 實際按鍵手感**尚未驗證**：批次模式無法模擬按鍵，測試直接呼叫 `HandleAdvanceKey`。
+
+### 驗證方式
+
+使用者的 Unity 編輯器開著，所以在專案副本上以批次模式執行，副本已刪除。
+
+| 項目 | 結果 |
+| --- | --- |
+| 編譯 | 沒有錯誤或警告。 |
+| EditMode 測試 | **41 項全數通過**。劇情測試新增：只有開場對話可跳過。 |
+| PlayMode 測試 | **36 項全數通過**。<br>新增 `Story_HoldSpaceOneSecondSkipsTheOpening`：<br>• 對話開始前就按住的空白鍵不累計。<br>• 按住 0.4 秒時進度為 0.4 且不換句，放開後換到第二句。<br>• 再按住滿 1 秒時整段關閉、`WasSkipped` 為 true，接著進入任務一並恢復操作。<br>結尾對話測試新增：結尾不可跳過，按下即換句。 |
+| 第一次執行 | 3 個 PlayMode 測試與 1 個 EditMode 測試失敗：其中 3 個是寫死舊波次配置（見上），1 個是新測試換句後才檢查說話者的錯誤。修正後全數通過。 |
+
+---
+
+## 開發規劃 6：起步加速、擊倒巨獸獎勵與建塔、寶石、物品欄、道路外側開關、背景城堡
+
+依 `Ref/開發規劃6.txt` 與使用者確認的規則實作：
+- 建塔：準心自由擺放，只能放在街區上，距玩家不超過 15。
+- 新塔：建好立即運作，仍需鉚釘。
+- 寶石：火 = 灼燒，風 = 緩速。
+- T 鍵：依物品欄選取格決定行為。
+
+### 1. 玩家起步加速
+
+> **2026-12-17 已移除：** 依使用者要求改回固定速度，`accelerationTime`、`decelerationTime`、`NextSpeedRamp` 與對應的 EditMode 測試都已刪除，見「固定移動速度、主角站姿、丟扳手攻擊、天空迷霧、平台降低與假房子」。
+
+- **功能目的：** 每次起步從靜止逐漸加速，約 0.5 秒到達最快速度。
+- **使用技術：** 線性插值，靜態純函式 `PrototypePlayerController.NextSpeedRamp`，方便測試。沒有使用外部套件。
+- **實作方式：**
+  - `_speedRamp` 每幀增加 `deltaTime / accelerationTime`，上限 1。
+  - 實際速度為 `moveSpeed × _speedRamp`。
+  - 沒有方向輸入、重生、輸入被鎖定時，`_speedRamp` 歸零。
+- **可調參數：** `accelerationTime`，預設 0.5 秒，暫定；0 表示不加速。
+- **遊戲呈現：** 起步有短暫加速感；放開方向鍵立即停下。
+- **限制：** 停下時沒有減速過程（規劃未要求）。
+
+### 2. 擊倒第一隻巨獸：獎勵、開放建塔、60 秒建造階段、第二大波
+
+- **功能目的：** 第一大波結束後給玩家資源與整備時間，再迎接第二大波（`wave_bonus_01~03`）。
+- **使用技術：** 擴充劇情 JSON 格式與 `LevelStoryDirector`，並使用波次時鐘的 `HoldClock` / `AdvanceClockToNextWave`。
+- **實作方式：**
+  - 任務新增完成條件 `defeat_boss`，以及 `endWhenBossDefeated` 欄位：巨獸若在任務 3a / 3b 完成前被擊倒，這兩個任務直接結束，避免卡關。
+  - 新增步驟：
+    - `reward`：發放能量與物品，物品以 `itemId` 對照 `itemCatalog`。
+    - `build_phase`：暫停排程，倒數期間在任務提示條顯示剩餘秒數。
+  - wave 步驟新增 `holdSchedule`：該波開始後暫停排程，但劇情不等清除。`wave_03` 使用它，讓第二大波等到建造階段結束才開始。
+  - 劇情順序：任務 3b 之後接
+    1. 任務 3c「擊倒巨獸」
+    2. 獎勵 500 能量與火、風寶石
+    3. 解鎖 `tower_builder`、`gem_socket`
+    4. 60 秒建造階段
+    5. `wave_bonus_01`（倒數 0）
+    6. 之後 `wave_bonus_02`、`wave_bonus_03` 依 startTime 差距，分別在 20 秒、55 秒後開始。
+- **遊戲呈現：**
+  - 擊倒巨獸時顯示獎勵提示，能量增加 500（另有巨獸本身的擊殺能量）。
+  - 物品欄出現兩顆寶石。
+  - 任務提示條顯示「整備時間」與倒數。
+- **修改前後差異：** 原本打完 `wave_03` 並開啟蒸汽閥後，劇情就結束。
+- **配合使用者的波次資料：**
+  - `level1_rust_alley.json` 已有 6 波，`wave_bonus_01` 起使用 `enemy_level1`。
+  - 場景 `EnemySpawner.enemyDefinitions` 原本只登錄 Level 0 與巨獸，導致關卡開始時報錯「使用未知敵人」。已補登錄 `EnemyLevel1`、`EnemyLevel2`。
+- **限制：**
+  - 只處理第一隻巨獸；`wave_bonus_03` 的兩隻巨獸沒有額外劇情。
+  - 波次 JSON 的 `description` 仍寫「共三波」，這是使用者的檔案，未修改。
+
+### 3. 建造防禦塔（`TowerBuilder`）
+
+- **功能目的：** 擊倒巨獸後，玩家可用 300 能量在街區上自由建塔。
+- **使用技術：**
+  - `Physics.Raycast` 取得準心落點；圓周 8 點取樣確認整個塔底都在街區上。
+  - `RoadNetwork.IsOnRoad`：點到道路中心線線段的距離，與「半寬 + 間距」比較。
+  - `Physics.CheckCapsule` 檢查重疊。
+  - 以停用的模板物件 `Instantiate` 新塔。
+  - 沒有使用外部套件。
+- **實作方式：**
+  - B 切換建塔模式；建塔模式中停用玩家攻擊。
+  - `EvaluatePlacement` 依序檢查，結果為 `BuildPlacementResult`：
+    1. 街區地面（`buildableSurfaces`），不符為 NoSurface
+    2. 道路，不符為 OnRoad
+    3. 玩家距離 ≤ 15，不符為 TooFar
+    4. 高低差 ≤ 1.5，不符為 Uneven
+    5. 重疊，不符為 Blocked
+    6. 能量，不符為 NotEnoughEnergy
+  - 左鍵建造：扣款，複製 `Tower_BuildTemplate`（9 號塔的停用副本），設定塔號 11 起，啟用後登錄到 `TowerUpgradeInteractor`，最後離開建塔模式。
+- **可調參數：** 以下皆為暫定值。
+  - `buildCost`：300
+  - `maxBuildDistance`：15
+  - `roadClearance`：0.5
+  - `maxHeightDifference`：1.5
+  - `footprintRadius`
+  - 模板的 `initialAmmo`：20，且 `startRepaired`
+- **遊戲呈現：**
+  - 半透明圓柱預覽：綠色表示可建，紅色表示不可建。預覽同時顯示射程圈。
+  - HUD 顯示不可建的原因。
+  - 新塔可升級、可裝填、可鑲嵌寶石。
+- **限制：**
+  - 道路判定以中心線近似，彎道外緣可能有誤差。
+  - 新塔不能拆除或移動。
+  - 新塔沒有出現在小地圖的特別標記（尚未驗證小地圖呈現）。
+
+### 4. 寶石鑲嵌與狀態效果
+
+- **功能目的：** 火、風寶石讓塔的鉚釘附加灼燒或緩速。
+- **使用技術：**
+  - `GemDefinition`（繼承 `ItemDefinition` 的 ScriptableObject）
+  - `IGemEffectReceiver` 介面
+  - 純 C# 類別 `EnemyStatusEffects`
+  - `NavMeshAgent.speed` 乘上緩速倍率
+- **實作方式：**
+  - 選取寶石後，指向塔按 T，呼叫 `TowerUpgradeInteractor.TrySocketGem`。
+  - `FixedTowerCombat.TrySocketGem` 的條件：塔存活、已修復、尚未鑲嵌。成功後從物品欄移除寶石，並在塔頂產生 `TowerGemVisual`（旋轉、上下浮動的菱形）。
+  - 開火時，寶石傳給 `RivetProjectile`；命中時呼叫 `ApplyGemEffect`。
+  - 灼燒：取較高的每秒傷害，重新計時。傷害透過 `TakeRivetDamage` 造成，所以套用巨獸 0.9 倍率。
+  - 緩速：取較低的倍率，重新計時。
+  - 敵人顏色優先順序：軟化 > 灼燒（橘）> 緩速（青綠）。
+- **可調參數：** 以下皆為暫定值，位於 `Assets/Data/Items/`。
+  - 火：每秒 5、持續 3 秒。
+  - 風：速度 × 0.6、持續 2.5 秒。
+- **遊戲呈現：** 塔的升級提示顯示寶石欄位（已鑲嵌的寶石名稱，或「未鑲嵌（T 鑲嵌X）」），以及鑲嵌成功或失敗的回饋。
+- **限制：**
+  - 寶石鑲嵌後無法取下或更換。
+  - 沒有命中特效，只有敵人變色。
+
+### 5. 物品欄（快捷列）
+
+- **功能目的：** 顯示所有撿到的物品（鉚釘、寶石），以滾輪切換選取格。
+- **使用技術：**
+  - `PlayerInventory`：5 格，`Slot` 結構，提供 `Changed` / `SelectionChanged` 事件。
+  - `InventoryHotbarView`：執行時建立的 uGUI。
+  - `GameInput.HotbarScrollStep` 讀取滑鼠滾輪。
+- **實作方式：**
+  - `Add`：先疊加到同種物品的格子，再放進最左邊的空格。
+  - `Remove`：從最右邊的格子開始扣。
+  - `PlayerRivetCarrier` 改為把鉚釘存在物品欄（上限 50 不變）。
+  - T 鍵依選取格決定行為：
+    - 鉚釘：裝填
+    - 寶石：鑲嵌
+    - 空格：不動作
+- **遊戲呈現：**
+  - 畫面下方中央顯示 5 格，預設選取最左格。
+  - 選取格有金色外框，上方顯示物品名稱。
+  - 鉚釘在格子左下角顯示數量。
+  - 劇情對話框上移（`bottomMargin` 48 改為 140），避免和物品欄重疊。
+- **限制：** 物品不能丟棄或拖曳換格。
+
+### 6. 蒸汽管線開關移到道路外側、連線提示
+
+- **功能目的：** 開關不再擋在路中央；指向開關或管線時，顯示兩者的關聯。
+- **使用技術：** `LineRenderer`、反向外殼描邊（`OutlineMeshUtility`）、`BoxCollider` 讓開關可被準心指到。
+- **實作方式：**
+  - `SteamVent` 新增 `valve` 子物件，`SteamVentVisual` 在該位置建立閥桿與手輪。
+  - 開關位置：
+    - `SteamVent_RoadA_North_Manual`：Terrace_07 側 (−15.34, 4.88, 70.75)
+    - `SteamVent_RoadB_Manual`：Terrace_05 側 (63.10, 4.87, 58.78)
+  - `SteamVentInteractor.AimedVent` 指向開關或管線都算；靠近其中一個（`interactionRadius` 內）就可按鍵開啟。
+  - `SteamVentLinkHint`：指向時畫一條青色細線，從管線連到開關，並替兩者加上描邊。
+  - 任務 3b 的指引改為指向開關（`steam_pipe_valve_front_switch`）。
+- **遊戲呈現：** 開關立在道路旁的街區上；準心對準開關或管線時，出現細線與描邊。
+- **限制：** 開關位置由程式一次性擺放，可在編輯器移動 `Valve` 子物件調整。
+
+### 7. 閘門後方的 3D 城堡
+
+- **功能目的：** 以 `Ref/3d_object` 的城堡模型作為閘門後方背景。
+- **實作方式：**
+  - 模型匯入到 `Assets/Art/Castle/`：`Castle.fbx`、33 張貼圖（最大 2048）、13 個 URP Lit 材質。
+  - 場景新增 `Backdrop_UpperCity`：城堡縮放 1.5，以閘門 x=10 為中心，放在閘門後方（z 約 186）；另加一片沒有碰撞的地面。
+  - 調整：原始材質使用金屬度貼圖，畫面幾乎全黑，已移除金屬度貼圖並把 smoothness 設為 0.35。
+- **限制：**
+  - 原始貼圖約 300 MB，會增加專案大小。
+  - 城堡只是背景，沒有碰撞與 LOD。
+
+### 修改的主要檔案
+
+- **新增：**
+  - `Data/ItemDefinition.cs`
+  - `Data/GemDefinition.cs`
+  - `Gameplay/Items/PlayerInventory.cs`
+  - `Gameplay/Combat/IGemEffectReceiver.cs`
+  - `Gameplay/Enemies/EnemyStatusEffects.cs`
+  - `Gameplay/Towers/TowerBuilder.cs`
+  - `Presentation/TowerGemVisual.cs`
+  - `Presentation/InventoryHotbarView.cs`
+  - `Presentation/SteamVentLinkHint.cs`
+  - `Assets/Data/Items/*.asset`
+  - 寶石、預覽、連線的材質
+  - `Assets/Art/Castle/`
+- **修改：**
+  - `PrototypePlayerController`
+  - `PrototypePlayerAttack`
+  - `GameInput`
+  - `PlayerRivetCarrier`
+  - `FixedTowerCombat`
+  - `FixedTower`
+  - `RivetProjectile`
+  - `EnemyAgent`
+  - `TowerUpgradeInteractor`
+  - `RoadNetwork`
+  - `SteamVent`
+  - `SteamVentVisual`
+  - `SteamVentInteractor`
+  - `LevelStoryData`
+  - `LevelStoryDirector`
+  - `GateDefenseHud`
+  - `TowerUpgradePrompt`
+  - `level1_rust_alley_story.json`
+  - `Level_1.unity`
+- **文件：** `Ref/基本設定統整.txt` 已全面更新，並新增「五、波次設定參數說明」。
+
+### 驗證方式
+
+使用者的 Unity 未開啟，因此直接在專案上以批次模式執行。
+
+| 項目 | 結果 |
+| --- | --- |
+| 編譯 | 沒有錯誤。 |
+| EditMode 測試 | **47 項全數通過**。<br>新增 `Plan6EditModeTests`，涵蓋：<br>• 加速曲線<br>• 物品欄疊加、空格與循環選取<br>• 鉚釘存放<br>• 寶石資產<br>• 灼燒總傷害與緩速到期<br>• 新步驟解析<br>劇情與波次測試已更新為 6 波。 |
+| PlayMode 測試 | **40 項全數通過**。<br>新增 `Level1Plan6PlayModeTests`，涵蓋：<br>• 建塔：道路、距離、能量各項不可建原因，以及建造扣 300<br>• 寶石經 T 鍵鑲嵌與狀態效果<br>• 物品欄顯示<br>• 開關在道路外側與連線提示<br>• 城堡位置<br>劇情測試延伸至：擊倒巨獸 → 獎勵 → 解鎖 → 60 秒建造階段 → 第二大波，並確認 `wave_bonus_02` 約 20 秒後開始。 |
+| 第一次執行 PlayMode | 36 項失敗：場景未登錄 `enemy_level1`，關卡開始即報錯。補登錄後剩 3 項，皆為寫死舊值（3 波）或測試取點錯誤，修正後全數通過。 |
+| 畫面截圖 | 以暫時測試截圖確認以下項目（暫時測試已刪除）：<br>• 城堡位置<br>• 開關在路旁且連線與描邊顯示<br>• 建塔綠色預覽<br>• 物品欄（鉚釘 37、火、風，選取格外框）<br>• 塔頂寶石<br>• 新塔建成 |
+| **尚未驗證** | 以下需在編輯器中實際遊玩確認：<br>• 實際按鍵與滾輪手感<br>• 起步加速體感<br>• 建塔預覽在各地形的判定準確度<br>• 灼燒與緩速的平衡<br>• 完整遊玩第二大波的難度 |
+
+---
+
+## 長按跳過改為開場動畫；開場鏡位調整
+
+- 紀錄日期：2026-12-06
+- 需求來源：
+  - 使用者指出長按空白鍵應跳過「開場動畫」，劇情文字只能單按空白鍵繼續。
+  - 開場初始鏡頭要放大一些，減少看到虛空的比例。
+  - 看灰煙的鏡頭要改成從地圖內往外看。
+- **沒有新增任何外部套件。**
+
+### 修改前後差異
+
+| 項目 | 修改前 | 修改後 |
+| --- | --- | --- |
+| 開場鏡頭動畫（`LevelIntroSequence`） | 不能跳過 | 長按空白鍵 1 秒（真實時間）跳過 |
+| 開場對話（`intro_cutscene`） | 短按放開換句，長按 1 秒跳過整段 | 與其他對話相同：每按一下換一句，不能跳過 |
+| 全圖鏡位 `IntroPose_Overview` | (0, 170, −150)，俯角 45° | (0, 135, −84.7)，俯角 51.6° |
+| 出生點鏡位 `IntroPose_Spawn` | (−95, 22, −105)，從地圖外側（南方）看灰霧 | (−86.7, 29.3, −45.5)，俯角 32.2°、朝西南；從地圖內沿道路看灰霧 |
+
+### 實作方式
+
+- **`LevelIntroSequence`：**
+  - 開場期間每幀呼叫 `HandleSkipKey(pressed, held, unscaledDeltaTime)`。按鍵要在開場期間按下才開始累計，按住滿 `holdToSkipSeconds` 就呼叫 `Skip()`，中途放開則歸零。
+  - `Skip()` 的處理：
+    1. 停止所有開場協程。
+    2. 閘門直接放到關閉位置。
+    3. 呼叫原本的 `Finish()`：隱藏覆蓋層、恢復灰霧設定、啟用跟隨攝影機與玩家操作、開始關卡。
+  - 開場覆蓋層右下角顯示「長按空白鍵 跳過」，畫面底邊有金色長按進度條。
+- **`StoryDialogueBox`：** 移除長按跳過、放開換句與進度條。`HandleAdvanceKey(bool pressed)` 按一下換一句。`Play` 不再有 `skippable` 參數。
+- **其他移除：**
+  - 劇情資料的 `skippable` 欄位：`StoryDialogueDto` 與 JSON 的 `intro_cutscene`。
+  - `GameInput` 中對話用的 Held、Released，改為 `SkipIntroPressed` 與 `SkipIntroHeld`。
+- **鏡位：** 只修改 `Level_1.unity` 中兩個鏡位 Transform 的位置與旋轉，仍可在 Scene View 調整。
+
+### 可調整參數
+
+- `LevelIntroSequence.holdToSkipSeconds`：1 秒，暫定。
+- `skipHint`：提示文字。
+- `skipProgressColor`：進度條顏色。
+
+### 遊戲呈現
+
+- 開場鏡頭動畫期間，右下角顯示跳過提示。按住空白鍵時底部進度條填滿，滿 1 秒後直接切到玩家視角，接著開場對話。
+- 開場對話每按一次空白鍵換一句。
+- 全圖鏡頭更貼近地圖，紅色虛空只剩上方兩角。
+- 灰霧鏡頭位於地圖內的道路上方，朝西南看向出生點與道路盡頭的灰霧。
+
+### 限制與待改善事項
+
+- 跳過時若灰霧還沒噴發，灰霧會從無開始，而不是瞬間大量噴出。這不影響遊戲。
+- 灰霧鏡頭的上方仍可看到一部分虛空背景（地圖外沒有遠景）。
+- 實際按鍵手感**尚未驗證**：批次模式無法模擬按鍵，測試直接呼叫 `HandleSkipKey`。
+
+### 驗證方式
+
+使用者的 Unity 編輯器開著，所以在專案副本上以批次模式執行，副本已刪除。
+
+| 項目 | 結果 |
+| --- | --- |
+| EditMode 測試 | **47 項全數通過**。已移除檢查 `skippable` 的斷言。 |
+| PlayMode 測試 | **41 項全數通過**。 |
+| 新增 `Intro_HoldSpaceOneSecondSkipsTheOpeningAnimation` | • 開場前就按住的不算。<br>• 按住 0.4 秒後放開會歸零。<br>• 按住滿 1 秒後開場結束、`WasSkipped` 為 true，閘門已落下，跟隨攝影機與操作已恢復，關卡進入波次階段。 |
+| 改寫 `Story_OpeningDialogueAdvancesOneLinePerPressAndCannotBeSkipped` | • 持續按住 120 幀不換句，也不會跳過。<br>• 每按一下換一句，第 4 句後進入任務一。 |
+| 開場鏡位截圖 | 以暫時測試截圖檢查全圖鏡頭，以及灰霧噴發中的出生點鏡頭（暫時測試已刪除）。原有開場動畫測試仍通過。 |
+
+---
+
+## Debug 模式：主選單開關與任務跳躍按鈕
+
+- 紀錄日期：2026-12-06
+- 需求來源：使用者要求加上 Debug 選項，Debug 模式中畫面右側顯示一直列按鈕，可分別跳到不同任務階段。
+- 使用者確認的規則：
+  - 開關放在主選單，記錄在 PlayerPrefs。
+  - 原地跳躍，只能往後跳。
+  - 只列任務。
+- **沒有新增任何外部套件。**
+
+### 功能目的
+
+開發與測試時不必從頭玩，可直接跳到後面的任務，例如巨獸或建造階段。
+
+### 使用技術
+
+- **設定儲存：** `PlayerPrefs`。
+- **介面：** 執行時建立 uGUI，透過 `RuntimeOverlayUi`：
+  - 新增 `CreateButton`。
+  - 新增 `EnablePointer`，為 Canvas 加上 GraphicRaycaster。
+- **跳躍流程：** 協程。
+
+### 實作方式
+
+- **`DebugSettings`（Infrastructure）：** 靜態屬性 `Enabled`，存於 PlayerPrefs `debug_mode_enabled`。
+- **`MainMenuController`：** 左下角建立「Debug 模式：開／關」按鈕，按下切換設定。`showDebugToggle` 可關閉此按鈕。
+- **`StoryDebugPanel`：** 位於 Level_1 的 `Level1_Systems/StoryDebugPanel`。
+  - Debug 模式關閉時，元件在 Awake 停用。
+  - 劇情讀取完成後，依 `LevelStoryDirector.QuestStepIndices` 為每個任務建立一顆按鈕，排在畫面右側、垂直置中。
+  - 目前步驟的按鈕顯示金色；已經過的任務與目前任務的按鈕停用。
+  - 遊戲中游標被鎖定，按住左 Alt 才會釋放游標，同時停用滑鼠視角與攻擊；放開後恢復。
+- **`LevelStoryDirector.DebugJumpTo(stepIndex)`：**
+  1. 停止目前的 sequence，收起對話、任務提示、指引，並暫停排程。
+  2. 目標之前、到目前步驟為止的步驟不播放，但保留結果：
+     - unlock、reward 直接套用。
+     - quest 的結果直接成立（`repair_tower` 修好目標塔）。
+     - dialogue、toast、build_phase 略過。
+  3. 波次處理：
+     - 目標之前最近的 wave 步驟若不等待清除（第一關是巨獸波 `wave_03`），視為目標任務的戰場：尚未開始就以倒數 0 立即開始；已經開始就保留場上敵人。
+     - 其他中間的波次由 `WaveDirector.DebugSkipWave` 標記為已開始但不生成敵人，並以 `DebugClearField` 清除場上敵人（不給擊殺能量）。
+  4. 從目標步驟繼續執行劇情。
+- **`WaveDirector`：** 新增 `IsWaveStarted`、`DebugSkipWave`、`DebugClearField`。
+- **`GameInput`：** 新增 `DebugCursorHeld`（左 Alt）。
+
+### 遊戲呈現
+
+- 主選單左下角有切換按鈕。
+- 開啟 Debug 模式後進入第一關，畫面右側顯示「Debug：跳到任務（按住左 Alt 點選）」，下方 5 顆任務按鈕（後續已改為 6 顆，見「任務 4：抵禦剩餘敵軍；Debug 跳躍設定能量」）。
+- 按下按鈕後立即進入該任務，任務提示條隨之更新。
+
+### 可調整參數
+
+`StoryDebugPanel` 的以下欄位，皆為暫定值：
+
+- 按鈕寬度 380、按鈕高度 52、按鈕間距 8、右側邊距 16、字級 22
+- 按鈕顏色、目前步驟顏色
+
+### 限制與待改善事項
+
+- 只能往後跳。往前需要重新進入關卡。
+- 停用按鈕與一般按鈕的顏色差異不大。
+- 跳過時不重現任務過程的副作用：
+  - 跳過 `open_valve` 不會開啟蒸汽閥。
+  - 跳過「裝填彈藥」不會改變彈藥。
+- Debug 設定存在玩家電腦的 PlayerPrefs，正式發佈時需要決定是否隱藏主選單的按鈕（`showDebugToggle`）。
+- 實際用滑鼠點擊與左 Alt 釋放游標**尚未驗證**：批次模式無法模擬滑鼠，測試直接呼叫 `Jump` 與 `onClick.Invoke`。
+
+### 驗證方式
+
+使用者的 Unity 編輯器開著，所以在專案副本上以批次模式執行，副本已刪除。
+
+| 項目 | 結果 |
+| --- | --- |
+| 編譯 | 沒有錯誤。 |
+| EditMode 測試 | **47 項全數通過**。 |
+| PlayMode 測試 | **44 項全數通過**。<br>新增 `StoryDebugPanelPlayModeTests` 三項：<br>• 主選單切換按鈕：左下角，切換設定與文字。<br>• Debug 關閉時不顯示面板。<br>• 依序跳到任務 2、3a、3c：<br>　– 任務 2：塔已修好，第一波略過，場上無敵人，不能往回跳。<br>　– 任務 3a：其餘塔已開放，巨獸波立即開始，排程維持暫停。<br>　– 任務 3c：巨獸保留，蒸汽閥已開放。<br>　– 擊倒巨獸後照常發放獎勵並進入建造階段，所有按鈕停用。 |
+| 畫面截圖 | 以暫時測試確認右側按鈕列的位置、文字與目前任務的金色標示（暫時測試已刪除）。 |
+
+---
+
+## 可提升項目調整：停止減速、寶石特效、建塔判定、城堡資源、外圍遠景
+
+- 紀錄日期：2026-12-06
+- 需求來源：使用者同意先進行「可提升項目」中除了 Debug 按鈕強化與字型補字以外的五項。
+- **沒有新增任何外部套件。**
+
+### 1. 停止減速
+
+> **2026-12-17 已移除：** 與起步加速一起刪除，放開方向鍵立即停下。
+
+- **修改前後差異：** 原本放開方向鍵立即停下；現在沿最後的移動方向滑行，在 `decelerationTime` 秒內線性減速到 0。重生或輸入被鎖定時仍立即歸零。
+- **實作方式：**
+  - `PrototypePlayerController.NextSpeedRamp` 新增減速參數，放開時改為遞減。
+  - 有輸入時記錄世界座標的移動方向 `_moveDirection`；沒有輸入時沿用該方向。
+- **可調參數：** `decelerationTime`，0.15 秒，暫定。0 表示立即停下。
+
+### 2. 寶石命中與狀態特效
+
+- **使用技術：** 執行時建立的 `ParticleSystem`，使用加亮粒子材質 `Fx_MuzzleFlash`。
+- **實作方式：**
+  - `EnemyAgent` 新增 `GemEffectApplied` 事件。
+  - `EnemySpawner` 新增欄位 `statusEffectMaterial`；生成敵人時加上 `EnemyStatusEffectVisual`。
+  - `EnemyStatusEffectVisual` 每幀讀取 `EnemyStatusEffects`，開關以下特效：
+    - 命中時：一次噴出 24 顆寶石顏色的火花。
+    - 灼燒中：身上往上飄的火星。
+    - 緩速中：腳下一圈旋轉、緩慢下落的光點。
+  - 特效顏色取自寶石的 `IconColor`。
+- **限制：** 命中火花很短暫，截圖中沒有拍到，只以測試確認有發射。灼燒與緩速特效已從截圖確認。
+
+### 3. 建塔判定與格線對齊
+
+- **修改前後差異：** `RoadNetwork.IsOnRoad` 原本用道路中線估算；現在以實際產生的路面網格三角形判斷，含轉角圓弧與路口圓角。
+- **實作方式：**
+  - 重建網格時記錄每個三角形的 XZ 外框，用來快速排除。
+  - margin 大於 0 時，再檢查半徑 margin 圓周上的 12 個取樣點。
+  - 網格尚未產生時，仍使用原本的中線估算。
+- **建塔對齊：** `TowerBuilder` 新增 `snapSize`（1 單位，暫定），準心位置先對齊格線再判斷。
+- **限制：** 圓周取樣比路面窄的細節（小於取樣間距）可能漏判；第一關的道路寬約 10，沒有此問題。
+
+### 4. 城堡資源
+
+- **處理內容：**
+  - 刪除 11 張沒有使用的 MetallicSmoothness 貼圖（材質已移除金屬度貼圖）。
+  - 其餘 22 張貼圖由 4096×4096 縮小為 1024×1024：以 Unity 批次模式在專案副本上分兩次雙線性縮小，保留原始資料，不做色彩空間轉換。
+  - 匯入上限改為 1024。
+  - `Assets/Art/Castle/Textures` 由約 263 MB 降到約 19 MB。原始檔仍在 `Ref/3d_object`。
+- **LOD：** 沒有加入。城堡是固定的背景，畫面中一直可見，而且沒有低面數模型可切換；若之後效能有問題，需要另外製作低模。
+
+### 5. 地圖外圍遠景（遮住虛空）
+
+- **實作方式：** 新增 `CityBackdrop` 元件，放在 `Backdrop_UpperCity/Backdrop_City`。
+  - 以 `[ExecuteAlways]` 即時產生 DontSave 網格，編輯器中也看得到，但不寫入場景檔。
+  - 網格分兩個子網格：
+    - 建築：以固定種子在地圖範圍外隨機擺放的方塊剪影，面向地圖中心，避開城堡區域。
+    - 地面：低於地圖的一大片暗色地面。
+  - 沒有碰撞，不投射陰影。
+  - 新材質：`Env_CitySilhouette`、`Env_OuterGround`。
+- **可調參數：** 以下皆為暫定值。
+  - 地圖範圍半徑：±140
+  - 外半徑：340
+  - 避開區域：城堡
+  - 建築數量：170
+  - 種子：7
+  - 底面：12～32
+  - 高度：20～75
+  - 地面：大小 1100，高度 −23
+- **遊戲呈現：** 全圖鏡頭、灰霧鏡頭與遊戲中的視角，原本的紅色虛空改為暗色城市剪影與地面；天空仍是原本的暗紅色。
+- **限制：** 建築是單色方塊，沒有窗戶或細節。
+
+### 驗證方式
+
+使用者的 Unity 編輯器開著，所以在專案副本上以批次模式執行，副本已刪除。
+
+| 項目 | 結果 |
+| --- | --- |
+| 編譯 | 沒有錯誤或警告。 |
+| EditMode 測試 | **47 項全數通過**。加速測試新增減速：一半時間為一半速度、不會變負、0 表示立即停下。 |
+| PlayMode 測試 | **47 項全數通過**。<br>新增 `Level1PolishPlayModeTests` 三項：<br>• 生成的敵人帶有特效。命中時發射火花，灼燒與緩速期間特效播放，效果結束後停止。<br>• 路面網格三角形中心都判定在路上、網格外不在路上，排氣孔與開關的判定不變；格線對齊。<br>• 遠景建築超過 100 棟，所有建築頂點都在地圖範圍與城堡區域外，沒有碰撞、不投射陰影，地面低於地圖最低處。 |
+| 畫面截圖 | 已確認以下畫面（暫時測試已刪除）：<br>• 全圖、灰霧、側面、城堡方向的遠景<br>• 縮小後的城堡貼圖外觀<br>• 灼燒與緩速粒子 |
+| **尚未驗證** | • 停止減速的實際手感<br>• 特效在實際戰鬥中的辨識度與效能（大量敵人同時灼燒時） |
+
+---
+
+## 任務 4：抵禦剩餘敵軍；Debug 跳躍設定能量
+
+- 紀錄日期：2026-12-06
+- 需求來源：使用者要求把擊倒巨獸之後的內容稱作「任務 4：抵禦剩餘敵軍」，加入 Debug 跳躍欄；每次跳躍將能量設為該進度之前能從敵軍獲得的能量總和。
+- **沒有新增外部套件。**
+
+### 功能目的
+
+- 擊倒巨獸後的獎勵、建造階段與其餘波次原本沒有任務提示。現在歸為任務 4，玩家在第二大波期間看得到目標。
+- 讓 Debug 跳躍後的能量接近正常遊玩到該進度時的狀況，方便測試建塔與升級。
+
+### 實作方式
+
+- **劇情資料（`level1_rust_alley_story.json`）：**
+  - 新任務 `quest_04_defend_remaining`，標題「抵禦剩餘敵軍」，完成條件 `clear_all_waves`。
+  - `sequence` 最後（`wave_bonus_01` 之後）加入此任務步驟。
+  - 每個任務新增 `number` 欄位（1、2、3a、3b、3c、4），Debug 按鈕以此顯示編號。
+  - 任務 4 設 `beginsAfter: quest_03c_defeat_boss`：任務 3c 之後的所有步驟（獎勵、開放建塔、建造階段、波次）都屬於任務 4。
+- **`LevelStoryData`：**
+  - `StoryQuestDto` 新增 `number`、`beginsAfter` 與完成條件常數 `ClearAllWaves`。
+  - 解析時接受 `clear_all_waves`（不需要 target），並檢查 `beginsAfter` 指向已定義的任務。
+- **`LevelStoryDirector`：**
+  - `clear_all_waves` 以 `WaveDirector.IsScheduleComplete`（已觸發 AllWavesCompleted）判斷。
+  - 所有波次清除時，勝利與任務 4 完成發生在同一幀。勝利處理會停止劇情，所以此時若停在最後一個步驟且任務已達成，`IsSequenceFinished` 設為 true。
+  - `GetDebugJumpIndex`：任務有 `beginsAfter` 時，跳躍落點為該任務步驟的下一步。任務 4 的落點是獎勵步驟。
+  - `DebugJumpTo` 修改：
+    - 跳過「擊倒巨獸」任務時，巨獸波不再視為進行中的戰場，場上敵人一併清除。
+    - 中間的獎勵步驟只發放物品，不加能量。
+    - 跳躍完成後呼叫 `GetDebugEnergyBefore`，直接設定能量。
+  - `GetDebugEnergyBefore(stepIndex, excludedWaveIndex)` 計算以下兩項總和：
+    - 目標之前所有波次的擊殺能量（不含仍在進行的戰場波次）。
+    - 目標之前 reward 步驟的能量。
+- **其他：**
+  - `WaveDirector.GetWaveRewardTotal(waveId)`：依波次資料與 `EnemySpawner.GetReward` 計算整波擊殺能量。
+  - `ResourceWallet.DebugSetBalance`。
+  - `StoryDebugPanel`：按鈕儲存跳躍落點，標籤改用任務編號。
+
+### 遊戲呈現
+
+- 建造階段結束、第二大波開始後，任務提示條顯示「抵禦剩餘敵軍」。所有波次清除即勝利，結尾對話照舊。
+- Debug 面板共 6 顆按鈕：任務 1、2、3a、3b、3c、4。
+- 按「任務 4」會清除巨獸與場上敵人，發放火、風寶石並開放建塔，然後從 60 秒建造階段開始。
+- 每次跳躍後的能量（以目前數值計算）：
+
+| 跳到 | 能量 |
+| --- | --- |
+| 任務 1 | 0 |
+| 任務 2 | 400 |
+| 任務 3a、3b、3c | 1400（巨獸波仍在進行，不計入） |
+| 任務 4 | 2200 + 巨獸獎勵 500 = 2700 |
+
+### 限制與待改善事項
+
+- 依需求，能量是「設定」而不是累加：
+  - 不含初始能量 100。
+  - 跳躍前在進行中波次擊殺所得的能量會被覆蓋。
+- 巨獸獎勵 500 不是擊殺能量，但屬於擊倒巨獸的報酬，所以計入。若只算擊殺能量，任務 4 為 2200。
+- 建造階段的提示條仍顯示「整備時間」標題，任務 4 的提示條在建造階段結束後才出現。
+
+### 驗證方式
+
+使用者的編輯器開著，所以在專案副本上以批次模式執行，副本已刪除。
+
+| 項目 | 結果 |
+| --- | --- |
+| 編譯 | 沒有錯誤。 |
+| EditMode 測試 | **47 項全數通過**。劇情解析測試新增：步驟順序含任務 4，以及任務 4 的編號、標題、完成條件、`beginsAfter`。 |
+| PlayMode 測試 | **48 項全數通過**。<br>• 跳躍測試改為 6 顆按鈕，並檢查「任務 3a」「任務 4：抵禦剩餘敵軍」的標籤，以及跳到任務 2、3a 後的能量。<br>• 新增 `Panel_JumpToQuest4StartsAfterBossWithEnemyEnergy`：從 3a 跳到 4 後巨獸清除、建造階段開始、可建塔，能量為前三波擊殺能量加 500；建造階段結束後任務 4 顯示。<br>• 完整劇情測試改為等到任務 4 出現、提示條標題為「抵禦剩餘敵軍」。<br>• 快速通關測試確認勝利後 `IsSequenceFinished` 為 true，結尾對話照常播放。 |
+| **尚未驗證** | Debug 面板 6 顆按鈕在實際畫面中的排列（沒有截圖，只以測試確認位置順序）。 |
+
+---
+
+## 第一關劇本更新：第 1～5 段
+
+- 紀錄日期：2026-12-13
+- 狀態：**已完成**（第 1～5 段）。第 6 段「解決巨獸」與第 7 段「城主府來人收尾」當時依使用者要求沒有修改；同日稍後已加入，見下一節「第一關劇本更新：第 6 段、殘敵提示、第 7 段」。
+- 需求來源：使用者提供 `黃銅燈芯_第一關_劇本.docx`，要求把遊戲劇本換成新劇本，第 6 段開始不要改。
+- 使用者確認的處理方式：
+  - **塔的順序：** 玩法不動（仍是任務一先修 9 號塔，第二波後開放 5、7 號塔），新劇本中的 7 號與 9 號對調以配合現有玩法。
+  - **補彈藥：** 新劇本沒有「鉚釘打光、找老墨和鰭嬸」的對話。保留任務二，刪除對話，任務文字不再提到居民。
+  - **旁白卡與情境句：** 全部放進對話框，說話者欄顯示「旁白」。
+  - **第 1 段時機：** 維持現有流程，開場鏡頭動畫結束後才播。
+- **使用技術：** 只修改劇情資料 `StreamingAssets/Levels/level1_rust_alley_story.json`，沿用既有的 `LevelStoryDirector`／`StoryDialogueBox`，沒有修改遊戲程式碼；沒有使用外部套件。字型子集以既有的 `Tools/Fonts/build_cjk_font.py` 重新產生。
+
+### 劇本與遊戲流程對照
+
+| 劇本 | 對話 id（模式） | 播放時機 |
+| --- | --- | --- |
+| 旁白卡：前情提要、第一關・鏽巷燈芯、地區規則 | `intro_prologue`（blocking，9 頁） | 開場鏡頭動畫結束後 |
+| 第 1 段：廢鍋爐管路、警報、天空裂開 | `intro_segment_01`（blocking，8 句） | 緊接旁白卡 |
+| 第 2 段：灰兵進攻、看見 9 號廢塔 | `intro_segment_02`（blocking，9 句） | 緊接第 1 段；播完開放 9 號塔、出現任務一 |
+| 第 3 段前半：割斷封條、諾拉修塔、塔亮起開火 | `segment_03_tower_09`（blocking，4 句） | 任務一完成（9 號塔修好）後，第一波倒數前 |
+| （無對話） | — | 第一波清除後直接出現任務二 |
+| 第 3 段中段：分頭打開五號和七號塔 | `segment_03_remaining_towers`（blocking，2 句） | 第二波清除後；播完開放 5、7 號塔 |
+| 第 3 段結尾＋第 4 段：歡呼、巨獸爬出、鉚釘彈開 | `boss_spawn`（radio，6 句，每句 6 秒） | 第三波（巨獸波）開始時 |
+| 第 5 段：巨獸怕蒸汽、諾拉去開主閥 | `boss_near_pipe`（radio，5 句，每句 5 秒） | 巨獸走到塔前主閥門 25 單位內，開放主閥門時 |
+| 第 6、7 段 | 當時未修改；已由下一節加入 | — |
+
+### 修改內容
+
+| 檔案 | 內容 |
+| --- | --- |
+| `StreamingAssets/Levels/level1_rust_alley_story.json` | • 移除 `intro_cutscene`、`ammo_depleted_dialogue`、`unlock_remaining_towers`。<br>• 新增 `intro_prologue`、`intro_segment_01`、`intro_segment_02`、`segment_03_tower_09`、`segment_03_remaining_towers`。<br>• `boss_spawn`、`boss_near_pipe` 沿用 id 與模式，內容換成新劇本。<br>• 任務二：標題「搜集替代彈藥與零件」→「補充砲塔彈藥」，說明改為「前往鉚釘箱拿取鉚釘，並返回補充 9 號塔」。<br>• `sequence`：開場改為三段對話；任務一之後加入第 3 段前半；第一波後的對話移除；第二波後的對話換成第 3 段中段。波次、解鎖、任務、獎勵與建造階段不變。 |
+| `Resources/Fonts/NotoSansTC-Regular-Subset.ttf` | 重新產生，補上新劇本用到的「・」（U+30FB）。其他新字原本就在子集中。 |
+| `Tests/EditMode/LevelStoryEditModeTests.cs` | 步驟順序與各段句數改為新劇本；確認彈藥耗盡對話已移除、`boss_near_pipe` 為 radio。 |
+| `Tests/PlayMode/Level1StoryPlayModeTests.cs` | 完整劇情測試改為依序檢查旁白卡、第 1、2 段、修好 9 號塔後的第 3 段前半、第一波後直接進入任務二，以及第二波、巨獸出現、巨獸靠近時的新台詞。開場測試改為三段對話逐句換句。`AdvanceToEnd` 改為只播完目前這段（原本的迴圈會接著把緊接開始的下一段也播完）。 |
+
+**與原文的差異（台詞以外的部分照原文）：**
+
+- 7、9 號對調：「掛著「9」號牌的廢塔」「維克割斷九號塔的封條」「九號塔的觀景窗亮起橘光」「兩人分頭打開五號和七號塔」「七號是我修的」。
+- 原文第 3 段的「七號塔的觀景窗亮起橘光，鉚釘砲開火。灰兵還在從裂口掉下來，兩人分頭打開五號和九號塔。」拆成兩句，分屬兩個播放時機。
+- 兩句過長的旁白（63、67 字）在句號處各拆成兩頁，文字不變。對話框寬約 31 個字，原本會換成三行、超出文字區；拆開後最長一頁 52 字（兩行）。
+- 劇本的段落標題（例如「天空裂開前＋正在裂開｜東鏽巷・廢鍋爐管路｜夜」）與登場角色表沒有放進遊戲。
+
+### 遊戲呈現
+
+- 開場鏡頭動畫結束後，對話框依序顯示旁白卡、第 1 段、第 2 段，共 26 頁，每按一次空白鍵換一頁，期間不能操作。說話者欄顯示「旁白」「維克」「諾拉」「維克（自白）」「灰兵」。
+- 修好 9 號塔後先播 4 句第 3 段前半，播完才開始第一波倒數。
+- 巨獸出現與靠近主閥門的兩段維持戰鬥中自動換句、不停用操作。
+
+### 可調整參數
+
+| 位置 | 參數 | 目前值 | 用途 |
+| --- | --- | --- | --- |
+| 劇情 JSON | `boss_spawn.lineSeconds` | 6 秒（暫定，沿用舊值） | 第 4 段每句顯示時間；6 句共 36 秒。 |
+| 劇情 JSON | `boss_near_pipe.lineSeconds` | 5 秒（暫定，沿用舊值） | 第 5 段每句顯示時間；5 句共 25 秒。 |
+
+### 限制與待改善事項
+
+- **劇情與畫面的時間差：**
+  - 第 1 段的警報、天空裂開、閘門落下，在畫面上已由開場鏡頭動畫演完，台詞在動畫之後才出現（依使用者選擇）。
+  - 第 3 段「三座塔守住街口，裂口不再掉下灰兵」放在第三波開始時播放，但第三波除了巨獸還有 4 個灰兵。
+  - 第 3 段中段「兩人分頭打開五號和七號塔」「七號是我修的」在玩家實際修好 5、7 號塔之前播放；遊戲中兩座塔都由玩家修。
+  - 第 5 段的「巨獸踩斷路邊的鍋爐管」只有文字，沒有對應的演出；諾拉去開主閥、維克撬開四個接頭，在遊戲中仍是玩家開一個塔前主閥門（任務 3b）。
+- **任務文字：** 任務 3a「普通攻擊無法破防，等待巨獸靠近塔前的蒸汽管線」在第 5 段「牠怕蒸汽」之前就提到蒸汽管線，沒有修改。任務二的 `plannedInteractables`（`house_mo`、`stall_fin`、`boiler_kids`）是舊劇本的規劃，執行時不使用，保留未刪。
+- **radio 對話被取代：** 巨獸若在第 4 段 36 秒播完前就走到主閥門，第 4 段會被第 5 段取代。測試中巨獸約 54 秒（遊戲時間）才到，但玩家若讓巨獸更早到達（例如被推進），仍可能發生。
+- ~~**結尾：** 第 6、7 段沒有修改，舊結尾仍提到新劇本中沒有出現的老墨與廣播。~~ 已由下一節換成第 7 段。
+
+### 驗證方式
+
+使用者的編輯器沒有開著，直接在專案上以批次模式執行。
+
+| 項目 | 結果 |
+| --- | --- |
+| 台詞比對 | 以腳本把 docx 第 1～5 段與旁白卡的每一句和 JSON 比對：除了上述 7、9 號對調與拆句外，全部一字相同。 |
+| 字型 | 檢查新劇情的所有字元：原子集只缺「・」，重新產生後涵蓋。 |
+| EditMode 測試 | **47 項全數通過**（含更新後的 `LevelStoryEditModeTests` 與字型涵蓋測試 `GameFontEditModeTests`）。 |
+| PlayMode 測試 | **48 項全數通過**（含 `Level1StoryPlayModeTests` 4 項與 Debug 面板跳躍測試）。拆分長旁白前後各跑一次，兩次皆全數通過。 |
+| 巨獸到達時間 | 在完整劇情測試中暫時記錄：第三波開始到巨獸進入主閥門 25 單位內約 54 秒（遊戲時間），長於第 4 段的 36 秒。記錄程式已移除。 |
+| 對話框排版 | 只以字數計算（寬約 31 字、文字區約兩行），**尚未截圖驗證**。 |
+| 實際按鍵遊玩、閱讀節奏 | **尚未驗證** |
+
+---
+
+## 第一關劇本更新：第 6 段、殘敵提示、第 7 段
+
+- 紀錄日期：2026-12-13
+- 狀態：**已完成**。
+- 需求來源：使用者要求第 6 段播放結束後多一個提示，然後開始剩下的波次；全部完成之後再播放第 7 段。
+- 使用者確認的處理方式：
+  - **順序：** 擊倒巨獸 → 第 6 段 → 獎勵與開放建塔 → 60 秒整備時間 → 提示 → 剩下的波次。保留原本的獎勵與整備時間。
+  - **提示文字：** 使用者原文為「請繼續殘餘敵黨！」，確認後補上動詞，改為「請繼續消滅殘餘敵黨！」。
+- 第 6、7 段台詞取自 `黃銅燈芯_第一關_劇本.docx`，一字未改；第 7 段最後加上劇本結尾的「第一關・完」（旁白，不含 ◆ 符號）。
+- **使用技術：** 只修改劇情資料，沿用既有的 `dialogue`、`toast` 步驟與 `victoryDialogueId`，沒有修改遊戲程式碼；沒有使用外部套件。新台詞的字元都已在字型子集中，不需重新產生。
+
+### 修改內容
+
+| 檔案 | 內容 |
+| --- | --- |
+| `StreamingAssets/Levels/level1_rust_alley_story.json` | • 新增 `segment_06_boss_defeated`（blocking，4 句）。<br>• 舊結尾 `outro_cutscene`（葛雷夫要銬人、老墨與居民、廣播、諾拉通訊）換成 `segment_07_outro`（blocking，5 句），`victoryDialogueId` 指向它。<br>• `sequence`：任務 3c（擊倒巨獸）之後加入第 6 段對話；建造階段之後、`wave_bonus_01` 之前加入 toast「請繼續消滅殘餘敵黨！」（4 秒）。 |
+| `Tests/EditMode/LevelStoryEditModeTests.cs` | 步驟順序加入第 6 段與提示；檢查提示文字與位置、第 6 段 4 句、第 7 段 5 句、`victoryDialogueId`。 |
+| `Tests/PlayMode/Level1StoryPlayModeTests.cs` | 完整劇情測試：擊倒巨獸後先出現第 6 段（不能操作、尚未開放建塔、建造階段未開始），播完才發獎勵；任務 4 出現時提示為「請繼續消滅殘餘敵黨！」。勝利測試：結尾第一句為旁白「閘門升起……」。 |
+| `Tests/PlayMode/StoryDebugPanelPlayModeTests.cs` | 擊倒巨獸與跳到任務 4 之後，先播完第 6 段再檢查建造階段與能量。新增 `FinishDialogue` 輔助方法。 |
+
+### 修改前後差異
+
+| 時機 | 修改前 | 修改後 |
+| --- | --- | --- |
+| 擊倒巨獸 | 立即發獎勵、開放建塔、進入整備時間 | 先播第 6 段，播完才發獎勵、開放建塔、進入整備時間 |
+| 整備時間結束 | 直接開始第二大波，出現任務 4 | 顯示提示「請繼續消滅殘餘敵黨！」，同時開始第二大波，出現任務 4 |
+| 勝利 | 2 秒後播舊結尾 5 句 | 2 秒後播第 7 段 5 句，播完才顯示結算面板 |
+| Debug 跳到任務 4 | 從獎勵開始 | 從第 6 段開始（任務 4 的 `beginsAfter` 落點是任務 3c 的下一步，現在是第 6 段）；能量先設為前三波擊殺能量，第 6 段播完後照常加上獎勵 500，總額與修改前相同 |
+
+### 遊戲呈現
+
+- 巨獸倒下後畫面下方出現第 6 段對話，按空白鍵換句，期間不能操作。
+- 整備時間倒數結束時，畫面上方出現「請繼續消滅殘餘敵黨！」4 秒，任務提示條同時換成「抵禦剩餘敵軍」。
+- 所有波次清除後約 2 秒播放第 7 段，最後一句「第一關・完」，播完顯示結算面板。
+
+### 可調整參數
+
+| 位置 | 參數 | 目前值 | 用途 |
+| --- | --- | --- | --- |
+| 劇情 JSON | 殘敵提示的 `seconds` | 4 秒（暫定，與其他提示相同） | 提示顯示時間。 |
+
+### 限制與待改善事項
+
+- **第 6 段播放時場上可能還有敵人：** 巨獸波（`wave_03`）另有 4 個灰兵。第 6 段是 blocking 對話，只停用玩家操作，不暫停遊戲；若灰兵還沒被消滅，對話期間會繼續前進、被塔攻擊。
+- **第 6 段的畫面：** 「四道蒸汽交叉噴」「諾拉渾身濕透跑回來」只有文字，沒有對應演出；遊戲中只有玩家開啟的一個主閥門。
+- **第 7 段的畫面：** 閘門升起、葛雷夫出場、許可證等只有文字，沒有對應演出。
+- **提示與整備時間：** 提示在整備時間結束「之後」顯示，第二大波同時開始，提示不會提前預告。
+
+### 驗證方式
+
+使用者的編輯器沒有開著，直接在專案上以批次模式執行。
+
+| 項目 | 結果 |
+| --- | --- |
+| 字型 | 新台詞的字元全部在現有字型子集中。 |
+| EditMode 測試 | **47 項全數通過**（含更新後的 `LevelStoryEditModeTests`、字型涵蓋測試）。 |
+| PlayMode 測試 | **48 項全數通過**（含 `Level1StoryPlayModeTests` 的完整劇情與勝利測試、`StoryDebugPanelPlayModeTests` 的跳躍測試）。 |
+| 實際按鍵遊玩、第 6 段期間殘存灰兵的情況 | **尚未驗證** |
+
+---
+
+## 塔頂寶石改用寶石模型（Gem.fbx）
+
+- 紀錄日期：2026-12-15
+- 狀態：**已完成**。
+- 需求來源：使用者提供 `Docs/寶石.fbx`，要求替換現有的寶石。
+- 實作時的假設（未另外詢問）：
+  - **「現有的寶石」：** 指鑲在塔頂的寶石外觀（`TowerGemVisual`）。物品欄的寶石只有色塊與文字，沒有 3D 外觀，未修改。
+  - **使用哪個模型：** FBX 中有 5 種屬性（Arcane、Fire、Frost、Lightning、Wind）× 3 個等級，另有 3 個無屬性基本型 `SM_Gem_Lv1～3`。同一等級各屬性的網格形狀相同（Lv1 六角形切面、Lv2 圓形、Lv3 六芒星）。遊戲目前只有火、風兩種寶石且沒有等級，所以火寶石用 `PV_Lv1_Fire`、風寶石用 `PV_Lv1_Wind`。
+  - **材質：** FBX 內的材質都是白色、沒有貼圖，沒有使用。原本的寶石材質（`Fx_GemFire`、`Fx_GemWind`）是不受光的純色，套在模型上只看得到剪影，所以另做受光材質。
+- **沒有使用外部套件。**
+
+### 實作方式
+
+| 檔案 | 內容 |
+| --- | --- |
+| `Art/Gem/Gem.fbx`（新增） | 從 `Docs/寶石.fbx` 複製（`Docs` 中的原檔保留）。匯入設定：不匯入動畫（原檔帶 225 個在 Blender 中交叉指派的動畫片段）、不匯入材質、相機與燈光。 |
+| `Art/Gem/Materials/Gem_Fire.mat`、`Gem_Wind.mat`（新增） | URP Lit：Metallic 0、Smoothness 0.9，加上發光。火：底色 (1, 0.42, 0.12)、發光 (1.1, 0.32, 0.06)；風：底色 (0.3, 0.95, 0.72)、發光 (0.2, 0.95, 0.65)。發光值為暫定。 |
+| `Data/GemDefinition.cs` | 新增 `gemMesh`（塔頂寶石模型，未設定時用方塊）與 `gemModelSize`（模型最長邊大小，預設 1.8）。 |
+| `Presentation/TowerGemVisual.cs` | 有設定模型時建立 `MeshFilter`／`MeshRenderer`，依網格邊界縮放到 `gemModelSize`，並讓網格中心對齊浮動中心；沒有模型時沿用原本的 45° 方塊。旋轉、上下浮動、不投影、沒有碰撞體都不變。 |
+| `Data/Items/Item_GemFire.asset`、`Item_GemWind.asset` | 指定模型（`PV_Lv1_Fire`／`PV_Lv1_Wind`）、大小 1.8，材質改為新的 `Gem_Fire`／`Gem_Wind`。 |
+
+資產設定與截圖使用暫時的 Editor 腳本與 PlayMode 測試，驗證後已刪除。
+
+### 修改前後差異
+
+- 修改前：塔頂是旋轉 45° 的方塊（菱形），邊長 1.3，不受光的純色材質。
+- 修改後：塔頂是六角形切面寶石，最長邊 1.8，正面朝水平方向，繞垂直軸旋轉時會輪流看到正面與側面；受光，帶發光。
+
+### 遊戲呈現
+
+鑲嵌寶石後，塔頂浮著一顆六角形寶石（火為橘色、風為青綠色），緩慢旋轉、上下浮動。轉到側面時呈細長的菱形。
+
+### 可調整參數
+
+| 位置 | 參數 | 目前值 | 用途 |
+| --- | --- | --- | --- |
+| `GemDefinition` | `gemMesh` | `PV_Lv1_Fire`／`PV_Lv1_Wind` | 換成 `PV_Lv2_*`、`PV_Lv3_*` 即可改用其他等級的外形。 |
+| `GemDefinition` | `gemModelSize` | 1.8 | 寶石大小。 |
+| `Gem_Fire.mat`／`Gem_Wind.mat` | 底色、發光、Smoothness | 見上表 | 發光太強會蓋掉切面，太弱則在暗處不明顯。 |
+
+### 限制與待改善事項
+
+- 原本的 `Fx_GemFire.mat`、`Fx_GemWind.mat` 已不再被引用，但沒有刪除。
+- FBX 中的 Frost、Lightning、Arcane 與 Lv2、Lv3 模型目前沒有用到。
+- 發光較強，切面在截圖中只隱約可見；Level_1 沒有烘焙光照與反射，Smoothness 的高光效果有限。
+- 物品欄沒有寶石的 3D 圖示。
+
+### 驗證方式
+
+使用者的編輯器沒有開著，直接在專案上以批次模式執行。
+
+| 項目 | 結果 |
+| --- | --- |
+| 模型檢查 | 以暫時的 Editor 腳本列出 FBX 的網格、節點與材質，並逐一算繪 Lv1～3 的外形。 |
+| 截圖 | 暫時的 PlayMode 測試在 Level_1 修好 9、7 號塔並鑲入火、風寶石，從斜上方截圖：寶石在塔頂上方、大小與塔身相稱，火為橘色、風為青綠色，旋轉中可看到正面六角形與側面。 |
+| EditMode 測試 | **47 項全數通過**（含 `Plan6EditModeTests` 對寶石材質的檢查），編譯沒有錯誤或警告。 |
+| PlayMode 測試 | **48 項全數通過**（含 `Level1Plan6PlayModeTests` 的寶石鑲嵌測試；暫時的截圖測試刪除後執行）。 |
+| 實際遊玩中的觀感、WebGL 上的顯示 | **尚未驗證** |
+
+---
+
+## 加入新模型：主角、灰兵、灰獸、拉桿、鉚釘
+
+> **2026-12-17 更新：** 五個模型已換成 `Ref/3d_object/Unity_Export` 的新版（同檔名覆蓋），單色暫定材質改為貼圖材質；灰兵、灰獸的動畫改用新版的 `Walk`（片段名仍為 `Loop`）；`GreySmoke.mat` 已刪除，`Brass.mat` 改名為 `Lever_Body.mat`；拉桿網格與鉚釘網格重新產生。見「模型貼圖、砲塔換成 SM_Tower、未解鎖砲塔黑灰漸白」。
+
+- 紀錄日期：2026-12-17
+- 狀態：**部分完成**。主角、灰兵、灰獸、拉桿、鉚釘已換上模型；`砲台白模.blend` **尚未匯入**（見限制）。
+- 需求來源：使用者把新素材放在 `Ref/3d_object/`，要求加入目前遊戲。
+- 使用者確認的處理方式：
+  - **灰兵：** 三種一般敵人（enemy_level0／1／2）都用灰兵模型，以大小區分；巨獸用灰獸。
+  - **材質：** 五個模型都沒有貼圖，先用單色暫定材質，之後有貼圖再換。
+- `Ref/3d_object/Castle.zip` 已在 2026-12-06 匯入（`Art/Castle`），這次沒有處理。`Ref/` 的原檔都沒有修改。
+- **沒有使用外部套件。**
+
+### 素材內容與對應
+
+| 素材 | 匯入位置 | 內容 | 遊戲中的用途 |
+| --- | --- | --- | --- |
+| `主角.fbx` | `Art/Player/Player.fbx` | 蒙皮網格（22 根骨骼）、`Walk`、`Run` 動畫 | 玩家（維克）外觀 |
+| `灰兵.fbx` | `Art/GreySoldier/GreySoldier.fbx` | 蒙皮網格（22 根骨骼）、1 段循環動作、煙霧片 `GS_SmokeWisp` | enemy_level0／1／2 外觀 |
+| `灰獸.fbx` | `Art/GreyBeast/GreyBeast.fbx` | 四足蒙皮網格（20 根骨骼）、1 段循環動作、煙霧片 | 巨獸（enemy_boss）外觀 |
+| `拉桿.fbx` | `Art/Lever/Lever.fbx` → `Lever.prefab` | 底座＋把手（2 根骨骼）、`Lever_Off`／`On`／`SwitchOn`／`SwitchOff` | 蒸汽閥開關（取代閥桿與手輪） |
+| `鉚釘.fbx` | `Art/Rivet/Rivet.fbx` → `Resources/Models/RivetMesh.asset` | 單一網格（釘頭＋釘身） | 塔射出的鉚釘、鉚釘箱中的鉚釘（取代圓錐） |
+| `砲台白模.blend` | 未匯入 | — | — |
+
+### 匯入設定
+
+- 不匯入相機與燈光（原檔各帶一組）。
+- 動畫改為 Legacy，只保留需要的片段並改名：主角 `Walk`、`Run`；灰兵、灰獸 `Loop`；拉桿 `Off`、`On`（只用來取把手角度）。原檔中由 Blender 交叉指派產生的多餘片段不匯入。
+- 主角、灰兵、灰獸開啟 Read/Write：執行時要讀頂點以量出模型的實際大小（見實作方式）。
+- 材質重新對應到新的暫定材質（URP Lit，Metallic 0）：
+
+| 材質 | 底色 | Smoothness |
+| --- | --- | --- |
+| `Art/Player/Materials/Player_Body` | (0.82, 0.76, 0.66) 米白 | 0.3 |
+| `Art/GreySoldier/Materials/GreySoldier_Body` | (0.42, 0.43, 0.45) 灰 | 0.2 |
+| `Art/GreyBeast/Materials/GreyBeast_Body` | (0.36, 0.36, 0.38) 深灰 | 0.25 |
+| `Art/Lever/Materials/Brass` | (0.75, 0.56, 0.22) 黃銅 | 0.55 |
+| `Art/GreySoldier/Materials/GreySmoke` | 半透明灰（URP Unlit） | — |
+
+### 實作方式
+
+| 檔案 | 內容 |
+| --- | --- |
+| `Presentation/CharacterModelVisual.cs`（新增） | 把模型掛在宿主物件底下：<br>• 宿主的碰撞體、尋路與 Renderer 都保留，Renderer 設 `forceRenderingOff`（不繪製，但 `bounds` 仍可用）。依 Renderer 計算的腳底高度、狀態特效範圍不受影響。<br>• 模型抵銷宿主的不等比縮放後，等比例縮放到指定高度，腳底對齊宿主 Renderer 的底部，水平置中。<br>• 模型大小以蒙皮公式（骨骼矩陣 × bindpose × 權重）直接計算頂點位置，每個模型只量一次並快取。原因：剛建立的蒙皮網格 `Renderer.bounds` 以根骨骼計算，比實際大約 100 倍；`BakeMesh` 則小約 100 倍，兩者都不可靠。<br>• 循環播放指定的 Legacy 動畫，起始時間隨機錯開。<br>• 名稱含 `SmokeWisp` 的煙霧片隱藏（匯入後沒有動畫，只是一片平板）。<br>• 蒙皮網格設 `updateWhenOffscreen`，避免動畫時被錯誤剔除。 |
+| `Data/EnemyDefinition.cs` | 新增 `modelPrefab`、`modelHeight`。 |
+| `Gameplay/Enemies/EnemySpawner.cs` | 生成時若有 `modelPrefab`，以 `CharacterModelVisual` 掛上模型並播放 `Loop`。 |
+| `Gameplay/Enemies/EnemyAgent.cs` | 新增 `SetModel(renderers, topHeight)`：狀態變色（蒸汽軟化、灼燒、緩速）改套用在模型的蒙皮網格上；血條放在模型頂端上方 0.4。沒有模型時行為不變。 |
+| `Presentation/PlayerModelVisual.cs`（新增，掛在 Level_1 的 `Player`） | 掛上主角模型。依 `CharacterController.velocity` 的水平速度：低於 0.3 停在走路第一格（模型沒有待機動畫）；0.3～6 播 `Walk`；6 以上播 `Run`。播放速度依移動速度調整（0.5～2 倍）。玩家倒下等待重生時，模型跟著膠囊一起隱藏。 |
+| `Presentation/LeverVisual.cs`（新增） | 把手樞紐在「關」「開」兩個角度之間轉動（0.46 秒，SmoothStep）。 |
+| `Art/Lever/Lever.prefab`、`LeverBase.asset`、`LeverHandle.asset`（新增） | 拉桿的蒙皮網格依骨骼權重拆成底座與把手兩個一般網格，高度正規化為 1、底部在原點。把手的「關」「開」角度取自 `Lever_Off`、`Lever_On`（繞 X 軸約 -38°、+38°）。拆成一般網格的原因：任務目標指引與蒸汽連線提示的外框只描 `MeshFilter` 網格。 |
+| `Presentation/SteamVentVisual.cs` | 新增 `leverPrefab`、`leverHeight`（1.6）。有設定拉桿時以拉桿取代閥桿與手輪，排氣孔運作中扳到「開」，停止時回到「關」。指向用的碰撞方塊不變。Level_1 的 4 個 `SteamVentVisual` 都已設定拉桿（只有可由玩家開啟的 2 個會顯示開關）。 |
+| `Presentation/RivetMesh.cs`（新增）、`Resources/Models/RivetMesh.asset`（新增） | 鉚釘模型烘焙成與圓錐相同大小的網格（長寬高 -0.5～0.5，釘身朝 +Z、釘頭在 -Z），原本以圓錐設定的縮放（塔的 `rivetScale`）可直接沿用。找不到資產時退回圓錐。 |
+| `Gameplay/Combat/RivetProjectile.cs`、`Presentation/RivetPileVisual.cs` | 網格由 `ConeMesh` 改為 `RivetMesh`；材質沿用原本的設定。 |
+| `Data/Enemies/*.asset` | 模型與高度：level0 灰兵 2.0、level1 灰兵 2.3、level2 灰兵 2.6、巨獸灰獸 3.0（高度為暫定值）。 |
+
+資產設定、拉桿拆分、鉚釘烘焙使用暫時的 Editor 腳本，截圖使用暫時的 PlayMode 測試，完成後都已刪除。
+
+### 遊戲呈現
+
+- 玩家是米白色的主角模型，移動時依速度走路或跑步，停下時站立。
+- 灰兵為灰色人形，三種一般敵人大小不同；巨獸為深灰色的四足犀牛形灰獸。都會播放循環動作，受蒸汽、灼燒、緩速時整個模型變色。
+- 蒸汽閥的開關是黃銅拉桿，開啟後把手扳到另一側。
+- 塔射出的與鉚釘箱中的鉚釘都是鉚釘外形（釘頭＋圓頭釘身）。
+
+### 可調整參數
+
+| 位置 | 參數 | 目前值 | 用途 |
+| --- | --- | --- | --- |
+| `EnemyDefinition` | `modelPrefab`、`modelHeight` | 見上表 | 敵人外觀與大小；`modelPrefab` 清空即回到原本的幾何外形。 |
+| `PlayerModelVisual` | `modelHeight` | 1.9 | 主角大小（膠囊高 2）。 |
+| `PlayerModelVisual` | `moveThreshold`／`runThreshold` | 0.3／6 | 開始走路、改為跑步的速度。 |
+| `PlayerModelVisual` | `walkReferenceSpeed`／`runReferenceSpeed` | 4／11 | 動畫原速對應的移動速度。 |
+| `SteamVentVisual` | `leverPrefab`／`leverHeight` | `Lever.prefab`／1.6 | 拉桿外觀與大小。 |
+| `LeverVisual` | `switchDuration` | 0.46 秒 | 扳動時間。 |
+
+### 限制與待改善事項
+
+- **`砲台白模.blend` 尚未匯入：** Unity 匯入 `.blend` 需要電腦上裝有 Blender，這台電腦沒有。請從 Blender 匯出 FBX 後再加入，或安裝 Blender。
+- **沒有貼圖：** 全部使用單色暫定材質。
+- **動畫：**
+  - 灰兵、灰獸只有一段循環動作，移動、攻擊、停止時都播放同一段。
+  - 主角沒有待機、跳躍、攻擊動畫。
+  - 拉桿使用程式轉動，沒有用模型中的 `SwitchOn`／`SwitchOff` 片段。
+- **煙霧片：** 灰兵、灰獸附帶的 `GS_SmokeWisp` 已隱藏。原檔中驅動煙霧的 `GS_SmokeFlowA/B` 是空節點，匯入後沒有效果。
+- **碰撞與外觀不一致：** 碰撞與受擊判定仍是原本的幾何大小。灰兵比膠囊寬；巨獸模型（約 3.9 × 3.7 × 3.8）比碰撞方塊（2 × 2.5 × 2）大。
+- **效能：** 灰兵約 2.4 萬頂點、灰獸約 2.3 萬頂點、主角約 1.3 萬頂點，都是蒙皮網格並設 `updateWhenOffscreen`，大量敵人同時出現時 CPU 負擔較高，尚未量測。開啟 Read/Write 也會多占一份網格記憶體。
+- **鉚釘比例：** 鉚釘網格正規化成與圓錐相同的長寬比。塔的 `rivetScale`（0.45, 0.45, 1.4）會把鉚釘拉長，與原模型比例不同。
+- **飛行中的鉚釘：** 截圖測試沒有拍到塔射出的鉚釘（測試時塔沒有在時限內開火），外觀**尚未截圖驗證**；網格與鉚釘箱相同。
+- **Level_1 場景：** 以 Editor 腳本開啟、修改並存檔。場景原本就有使用者尚未提交的修改，無法從 git diff 單獨區分本次的變更；本次只新增 `PlayerModelVisual` 並設定 4 個 `SteamVentVisual.leverPrefab`。
+
+### 驗證方式
+
+使用者的編輯器沒有開著，直接在專案上以批次模式執行。
+
+| 項目 | 結果 |
+| --- | --- |
+| 模型檢查 | 以暫時的 Editor 腳本列出五個 FBX 的網格、骨骼、材質、動畫與節點，並從正面、側面、斜角算繪，確認正面朝 +Z、沒有貼圖。 |
+| 截圖（暫時的 PlayMode 測試） | Level_1 中：<br>• 四種敵人各生成一隻：模型高度 2.2、2.5、2.9、3.7（含動作），腳底在地面，動畫播放中，原本的幾何不顯示，煙霧片已隱藏。<br>• 主角靜止時站立；以速度 3 移動時播 `Walk`、速度 11 時播 `Run`，面向移動方向。<br>• 拉桿「關」「開」兩種姿勢正確，外框能描出底座與把手。<br>• 鉚釘箱中的鉚釘為鉚釘外形。 |
+| 修正 | 第一次截圖時模型縮成約 0.02 單位（`Renderer.bounds` 放大 100 倍造成）；改用 `BakeMesh` 後變成約 200 倍大；最後改以蒙皮公式計算後正確。 |
+| EditMode 測試 | **47 項全數通過**，編譯沒有錯誤或警告。 |
+| PlayMode 測試 | **48 項全數通過**（暫時的截圖測試刪除後執行；含敵人生成、狀態變色、蒸汽閥、鉚釘箱與塔的相關測試）。 |
+| 實際遊玩、WebGL 上的顯示與效能、飛行中的鉚釘 | **尚未驗證** |
+
+## 固定移動速度、主角站姿、丟扳手攻擊、天空迷霧、平台降低與假房子
+
+**2026-12-17**
+
+需求：鉚釘箱等任務到了才出現；東側蒸汽閥要能開；街區太空曠，用假房子方塊填滿，並降低平台讓玩家跳得上去；主角開場是靜止站姿；移動改回固定速度並刪除加速程式；主角攻擊改為向前丟扳手並做簡易扳手模型；天空加上三色（暗桃紅、暗紫、黑）動態迷霧，速度可調，勝利時淡出並關閉。
+
+與使用者確認的選擇：
+
+- 平台：維持水平，降到最低可行高度。
+- 東側蒸汽閥：與塔前主閥門同時開放。
+- 扳手：朝準心直線丟出，不鎖定敵人。
+- 假房子：以一般地面為主，防區平台只放邊緣。
+
+### 1. 鉚釘箱任務二才出現
+
+- **功能目的：** 鉚釘箱在劇情要求補充彈藥時才出現，避免玩家提早拿鉚釘。
+- **實作方式：**
+  - `LevelStoryDirector.SetLocked` 新增一種目標：有 `RivetPile` 元件的物件鎖定時 `SetActive(false)`，開放時 `SetActive(true)`。
+  - 劇情 JSON：`initiallyLocked` 加入 `rivet_pile_zone09`；`quest_02_refill_ammo` 之前加一個 `unlock` 步驟。
+- **遊戲呈現：** 開場到第一波結束都看不到鉚釘箱；任務二「補充砲塔彈藥」開始時出現，任務指引照舊指向它。
+- **限制：** 跳過劇情（`SkipStory`）時不會套用 `initiallyLocked`，鉚釘箱一開始就在。
+
+### 2. 東側蒸汽閥可開啟
+
+- **問題：** `SteamVent_RoadB_Manual`（`steam_pipe_valve_road_b`）在 `initiallyLocked` 中，但劇情從未開放它，所以永遠打不開。
+- **修改：** 劇情中開放 `steam_pipe_valve_front` 的 `unlock` 步驟同時開放 `steam_pipe_valve_road_b`，也就是巨獸接近時兩個手動閥一起可用。
+
+### 3. 固定移動速度
+
+- **修改前後差異：** 原本起步 0.5 秒線性加速、放開後 0.15 秒減速滑行；現在有輸入時立即以 `moveSpeed`（場景 11）移動，放開立即停下。
+- **實作方式：** 刪除 `PrototypePlayerController` 的 `accelerationTime`、`decelerationTime`、`_speedRamp`、`_moveDirection` 與 `NextSpeedRamp`。方向輸入以 `Vector2.ClampMagnitude` 限制長度 1，斜向不會比較快。場景中殘留的兩個序列化欄位值會被 Unity 忽略。
+- **測試：** 刪除 `Plan6EditModeTests.SpeedRamp_...`。
+
+### 4. 主角開場站姿
+
+- **問題：** 匯入的 `Animation` 預設 `playAutomatically`，開場會自動播放第一段動畫；靜止時停在走路動畫第 0 格，那一格是跨步姿勢。
+- **實作方式：**
+  - `PlayerModelVisual` 在建立模型後關閉 `playAutomatically` 並停止動畫。
+  - 新增 `idlePoseTime`：靜止時停在走路動畫的這個時間點，速度 0，並立即 `Sample()`。以暫時的 Editor 腳本取樣走路動畫，找出左右腳距離最近的時間點 0.431 秒，設在場景上。
+  - 新增 `IsIdle` 屬性，靜止時為 true。
+- **限制：** 模型沒有真正的待機動畫，站姿是走路動畫中雙腳交會的一格，呼吸等細微動作沒有。
+
+### 5. 丟扳手攻擊與扳手模型
+
+- **功能目的：** 主角攻擊改為朝準心丟出扳手，不需要先鎖定敵人。
+- **使用技術：** `Physics.SphereCastAll` 判定命中，`Mesh.CombineMeshes` 組合方塊做模型。沒有使用外部套件。
+- **實作方式：**
+  - `Gameplay/Combat/WrenchProjectile.cs`（新增）：
+    - 沿直線以 `wrenchSpeed` 飛行，模型繞自身左右軸翻轉。
+    - 每幀以半徑 0.35 的球形掃描本幀路徑，取最近的碰撞體，略過丟出者（玩家）與觸發器。起點就重疊的碰撞體只算敵人，避免一出手就撞到腳下地面。
+    - 打中敵人造成 `damage`；打中牆、房屋、地面或飛滿射程都會消失。
+    - 不使用物件池：攻擊間隔 0.5 秒，同時最多只有幾支扳手。
+  - `PrototypePlayerAttack`：
+    - 刪除鎖定目標的 `FindAimedTarget`，按攻擊鍵且冷卻結束就呼叫 `Throw()`。
+    - 出手點在玩家腳底上方 `throwHeight`（1.3）、往前 0.6。
+    - 方向：從出手點指向準心對到的點（攝影機射線第一個非玩家碰撞體）；沒有對到東西時朝攝影機前方 100 單位處。游標鎖定時準心在畫面中央，否則用滑鼠位置。
+    - `Throw(Vector3? direction)` 可指定方向，供測試使用。
+    - 射程圈與「範圍內有敵人變紅」照舊。
+  - 扳手模型 `Assets/Art/Wrench/`：
+    - `WrenchMesh.asset`：6 個方塊組合，長約 1，+Z 端是開口扳手頭，-Z 端是兩個交錯 45° 的方塊（近似圓環端）。
+    - `Materials/Wrench_Steel.mat`：URP Lit，灰色金屬。
+    - `Wrench.prefab`：只有網格與材質，沒有碰撞體。
+- **可調參數（`PrototypePlayerAttack`，暫定值）：**
+
+| 欄位 | 值 | 用途 |
+| --- | --- | --- |
+| `wrenchPrefab` | `Wrench.prefab` | 扳手外觀。 |
+| `wrenchSpeed` | 24 | 飛行速度（單位／秒）。 |
+| `wrenchSpinSpeed` | 900 | 翻轉速度（度／秒）。 |
+| `throwHeight` | 1.3 | 出手高度。 |
+| `damage`、`attackInterval`、`attackRange` | 10、0.5、9 | 沿用原值；射程即飛行距離。 |
+
+- **遊戲呈現：** 按攻擊鍵時，扳手從主角胸前朝準心翻轉飛出，打中第一個敵人就消失並扣血。沒有敵人時也能丟出。
+- **限制：**
+  - 主角沒有丟擲動作，模型手上原本拿著的扳手也不會消失。
+  - 扳手會被房屋、牆與平台側壁擋下；準心對著很遠的天空時，方向是攝影機前方 100 單位處，與玩家位置的視差可能讓扳手稍微偏離準心。
+  - 原本的追蹤投射物 `CombatProjectile` 仍供敵人使用，未修改。
+
+### 6. 天空三色動態迷霧
+
+- **功能目的：** 天空換成黑、暗紫、暗桃紅流動的迷霧，勝利時淡出。
+- **使用技術：** URP HLSL 自訂 Shader（3D Value Noise、5 階 FBM、兩層 domain warping），`RenderPipelineManager.beginCameraRendering`。沒有使用外部套件或貼圖。
+- **實作方式：**
+  - `Assets/Shaders/SkyFog.shader`（`CyberWizard/SkyFog`）：
+    - 以視線方向取樣 3D 雜訊，時間乘上 `_Speed` 讓雜訊流動。
+    - 主體在黑與暗紫之間混合，扭曲最強處疊上暗桃紅流紋，部分區域再壓暗。
+    - `Background` 佇列、`ZTest Always`、不寫入深度、`Cull Front`（畫球的內側），所有場景物件都畫在迷霧前面。
+    - `_Alpha` 控制整體不透明度。
+  - `Assets/Scripts/Presentation/SkyFogDome.cs`（新增）：
+    - 執行時建立內建球體網格，依網格實際半徑換算縮放，使天空球半徑為 `radius`（400，小於攝影機遠裁切面 600）。內建球體網格的半徑不是 0.5，第一次用 0.5 換算時球體超出遠裁切面，天空中央出現破洞，已修正。
+    - `LateUpdate` 讓球心跟著主攝影機。
+    - `beginCameraRendering` 時只對主攝影機顯示，小地圖攝影機看不到。
+    - 訂閱 `GateDefenseFlow.PhaseChanged`，進入 `Ended`（勝利）時以真實時間在 `fadeDuration` 秒內把 `_Alpha` 降到 0，然後關閉物件。失敗（`Defeat`／`Failed`）時不淡出。
+    - 材質在執行時複製一份，不修改材質資產。
+  - `Assets/Materials/Sky/SkyFog.mat`：迷霧材質。
+  - `Level_1` 新增根物件 `SkyFog`（`SkyFogDome`），設定材質、`GateDefenseFlow` 與 Main Camera。
+- **可調參數：**
+
+| 位置 | 欄位 | 值 | 用途 |
+| --- | --- | --- | --- |
+| `SkyFogDome` | `flowSpeed` | 0.05 | 流動速度，寫入材質 `_Speed`；執行中也可用 `FlowSpeed` 屬性調整。 |
+| `SkyFogDome` | `fadeDuration` | 3 秒 | 勝利淡出時間。 |
+| `SkyFogDome` | `radius` | 400 | 天空球半徑。 |
+| `SkyFog.mat` | `_ColorDark`／`_ColorMid`／`_ColorAccent` | 黑 (0.01, 0.005, 0.015)／暗紫 (0.16, 0.04, 0.24)／暗桃紅 (0.5, 0.06, 0.2) | 三種顏色。 |
+| `SkyFog.mat` | `_Scale`、`_Warp`、`_AccentAmount` | 2.2、1.6、0.8 | 雲紋大小、扭曲強度、桃紅比例。 |
+
+- **遊戲呈現：** 天空是緩慢流動的黑紫雲霧，夾雜暗桃紅流紋，遠景建築與城堡畫在前面。勝利時迷霧在 3 秒內淡出，露出原本的暗紅底色，與天亮的光線變化同時進行。
+- **限制：**
+  - 迷霧只依視線方向計算，沒有視差與體積感。
+  - 每個像素做約 20 次 FBM 取樣（15 次雜訊 × 5 階），在低階 GPU 或 WebGL 上的效能**尚未量測**。
+  - 淡出後露出的是攝影機的純色背景（暗紅），不是天亮的天空。
+
+### 7. 防區平台降低
+
+- **功能目的：** 讓玩家能從地面跳上防區平台（跳躍高度 2）。
+- **實作方式：** 以暫時的 Editor 腳本：
+  1. 在每個平台的多邊形內每 0.5 取樣一次地面與道路高度，取最高值 + 0.12 作為新的頂面（平台頂面維持水平，不能再低，否則北緣的地面會穿出平台）。
+  2. 三個平台都下降 0.48：`Terrace_07` 4.88 → 4.40、`Terrace_09` 3.09 → 2.61、`Terrace_05` 4.87 → 4.39。
+  3. 站在平台上的物件一起下降：`Tower_05/07/09`、`Boiler_01`、`Boiler_03`、`DefenseZone_05/07/09`、`RivetPile_Zone09`。
+- **遊戲呈現：** 平台北緣（地形高處）只比地面高約 0.1，可以直接走或跳上去；越往南高差越大。
+- **限制：** 地形北高南低，平台維持水平時南緣仍很高。各平台邊緣與地面的最大高差：`Terrace_09` 約 2.8、`Terrace_05` 約 3.4、`Terrace_07` 約 5.4。超過跳躍高度 2 的路段仍跳不上去，需要從北側上平台。
+
+### 8. 街區假房子
+
+- **功能目的：** 填滿空曠的街區。
+- **實作方式：** 以暫時的 Editor 腳本產生，固定亂數種子 20261217，結果存在場景中（執行時不再產生）：
+  - 父物件 `Level1_Map/SlopedTerrain/Buildings/FakeHouses`，位在既有的 `Buildings` 底下，所以射程圈投影會略過、NavMesh 會把房子當障礙。
+  - 一般地面：每 7 單位放一個候選點（隨機偏移 ±1），房子底面 3.6～6.4 見方，高 2.5～7。
+  - 防區平台：沿每條邊、往內 4 與 10.5 單位，每 8 單位放一個候選點，房子底面 3.6～6 見方，高 2.5～5；平台中央保留給建塔。
+  - 每棟房子要同時符合：
+    - 底面外擴 1.2（平台上不外擴）的範圍內，最上層都是預期的地面（`Ground_Upper` 或該平台），而且不碰到道路（暫時為道路網格加上 MeshCollider 判定，判定後移除）。
+    - 與塔（12）、鍋爐（7）、蒸汽閥（6）、鉚釘箱（7）、玩家出生點（7）、閘門（10）、出生點（10）、敵人路線節點（6）與路段（4）保持距離，也不與原有建築和其他假房子重疊。
+  - 約 35% 的房子加一層較窄的上層。材質隨機使用原有的 `Blockout_BuildingA`／`B`。
+  - 共 173 棟：一般地面 57 棟，平台邊緣 116 棟。每棟都是內建 Cube，帶 BoxCollider，標記為 Static。
+- **遊戲呈現：** 道路兩側與平台外緣排滿高低不一的灰色方塊房子，平台中央空著；房子有碰撞，可以跳上較矮的房子。
+- **限制：**
+  - 房子會擋住扳手與玩家移動；敵人走道路，目前的測試沒有受到影響，但沒有實際遊玩確認路線。
+  - 要調整配置時需重新執行產生程式（已刪除）或手動編輯場景中的物件。
+  - 約 200 個物件，沒有合併網格；效能**尚未量測**。
+
+### 修改檔案
+
+| 檔案 | 修改 |
+| --- | --- |
+| `Scripts/Gameplay/Player/PrototypePlayerController.cs` | 改為固定速度，刪除加速與減速。 |
+| `Scripts/Gameplay/Player/PrototypePlayerAttack.cs` | 改為丟扳手。 |
+| `Scripts/Gameplay/Combat/WrenchProjectile.cs`（新增） | 扳手飛行與命中。 |
+| `Scripts/Presentation/PlayerModelVisual.cs` | 關閉自動播放、`idlePoseTime`、`IsIdle`。 |
+| `Scripts/Presentation/SkyFogDome.cs`（新增）、`Shaders/SkyFog.shader`（新增）、`Materials/Sky/SkyFog.mat`（新增） | 天空迷霧。 |
+| `Scripts/Gameplay/GameFlow/LevelStoryDirector.cs` | 鉚釘箱的鎖定與開放。 |
+| `StreamingAssets/Levels/level1_rust_alley_story.json` | 鉚釘箱鎖定與開放、東側蒸汽閥開放。 |
+| `Art/Wrench/`（新增） | 扳手網格、材質、Prefab。 |
+| `Scenes/Level_1.unity` | 平台與其上物件降低、`FakeHouses`、`SkyFog`、`wrenchPrefab`、`idlePoseTime`。 |
+| `Tests/EditMode/Plan6EditModeTests.cs` | 刪除起步加速測試。 |
+| `Tests/EditMode/LevelStoryEditModeTests.cs`、`Tests/PlayMode/Level1StoryPlayModeTests.cs` | 鉚釘箱任務二才出現、東側蒸汽閥與主閥門同時開放。 |
+| `Tests/PlayMode/Level1PlayerAndSkyPlayModeTests.cs`（新增） | 見下方驗證。 |
+
+### 驗證方式
+
+使用者的編輯器沒有開著，直接在專案上以批次模式執行。暫時的 Editor 腳本與截圖測試都已刪除。
+
+| 項目 | 結果 |
+| --- | --- |
+| 新增 PlayMode 測試 | • 開場 `PlayerModelVisual.IsIdle` 為 true。<br>• 對玩家前方 6 單位的敵人丟扳手：扳手有模型，打中後消失，敵人扣血；沒有目標時扳手沿直線飛行。<br>• 場景有 `SkyFog`，材質是 `CyberWizard/SkyFog`，調整 `FlowSpeed` 會寫入材質，天空球跟著主攝影機；讓 `GateDefenseFlow` 進入 `Ended` 後 0.5 秒開始淡出，之後淡出完成並關閉物件。<br>• `FakeHouses` 超過 100 棟並在 `RangeIndicatorIgnored` 底下；三個平台頂面比最高的邊緣地面高 0～2。 |
+| 截圖（暫時的 Editor 腳本與 PlayMode 測試） | • 俯視與斜視：假房子避開道路、塔、鍋爐，平台中央空著。<br>• 天空：黑、暗紫、暗桃紅三色迷霧，城堡與遠景在前面；淡出途中迷霧變淡。<br>• 主角站姿雙腳併攏。<br>• 慢動作中拍到扳手從主角胸前飛出。 |
+| EditMode 測試 | **46 項全數通過**（刪除 1 項起步加速測試），編譯沒有錯誤或警告。 |
+| PlayMode 測試 | **51 項全數通過**（新增 3 項；含劇情流程中鉚釘箱任務二才出現、東側蒸汽閥與主閥門同時開放，以及既有的敵人路線、閘門攻防測試）。 |
+| 實際以滑鼠準心丟扳手的手感、跳上平台與房子的手感、迷霧流動速度觀感、WebGL 上的迷霧效能、真正打贏關卡時的淡出 | **尚未驗證**（測試以反射呼叫 `ChangePhase(Ended)` 模擬勝利）。 |
+
+## 模型貼圖、砲塔換成 SM_Tower、未解鎖砲塔黑灰漸白
+
+**2026-12-17**
+
+需求：把 `Ref/3d_object/Unity_Export/` 中模型的貼圖加上去；未解鎖（封印）的砲塔呈黑灰色，解鎖（修復）過程慢慢變白。
+
+與使用者確認：匯出資料夾中的貼圖對應新版模型的 UV，所以五個模型（主角、灰兵、灰獸、拉桿、鉚釘）一起換成新版；砲塔也一起換成新的 `SM_Tower`。
+
+### 1. 新版模型與貼圖材質
+
+- **功能目的：** 角色與道具從單色暫定材質改為正式貼圖。
+- **使用技術：** `ModelImporter`（材質重新對應、動畫片段、Read/Write）、`TextureImporter`、URP/Lit。沒有使用外部套件。
+- **實作方式：** 以暫時的 Editor 腳本（已刪除）處理：
+  - **模型：** 新版 FBX 以原檔名覆蓋：
+    - `SK_Hero.fbx` → `Art/Player/Player.fbx`
+    - `SK_GreySoldier.fbx` → `Art/GreySoldier/GreySoldier.fbx`
+    - `SK_GreyBeast.fbx` → `Art/GreyBeast/GreyBeast.fbx`
+    - `SK_Lever.fbx` → `Art/Lever/Lever.fbx`
+    - `SM_Rivet.fbx` → `Art/Rivet/Rivet.fbx`
+
+    GUID 不變，場景與資料的參照不用改。
+  - **貼圖：** 複製到各模型資料夾的 `Textures/`。
+    - BaseColor 為 sRGB。
+    - Normal 設為 Normal map。
+    - MaskMap 關閉 sRGB。
+    - `T_Tower_Damage` 關閉 sRGB，U 方向 Repeat、V 方向 Clamp。
+    - 全部 Max Size 2048（原檔 4096）。
+  - **材質（URP/Lit）：** 依匯出說明設定：
+    - Base Map 接 BaseColor。
+    - Metallic Map 接 MaskMap，Smoothness Source 為 Metallic Alpha。
+    - Occlusion Map 接 MaskMap。
+    - Normal Map 接 Normal。
+
+    | 材質 | 用於 |
+    | --- | --- |
+    | `Player_Body` | 主角 |
+    | `GreySoldier_Body` | 灰兵 |
+    | `GreyBeast_Body` | 灰獸 |
+    | `Lever_Body`（原 `Brass`） | 拉桿 |
+    | `Rivet_Body`（新增） | 鉚釘 |
+    | `Tower_Stone`（新增，法線強度 0.6） | 砲塔 |
+
+    FBX 內嵌的材質全部重新對應到上述材質，FBX 自帶的材質與貼圖不使用。
+  - **鉚釘材質：** 場景沒有天空盒與反射探針，金屬度 1 的鉚釘只會反射黑色，看起來幾乎全黑。所以 `Rivet_Body` 不接 Metallic Map，改用固定金屬度 0.35、平滑度 0.45。
+  - **動畫：**
+    - 主角 `Walk` 1.333 秒、`Run` 0.667 秒。
+    - 灰兵、灰獸以新版的 `Walk` 建立名為 `Loop` 的循環片段，`EnemySpawner` 不用改。
+    - 拉桿 `Off`／`On`。
+    - 主角、灰兵、灰獸、拉桿、鉚釘開啟 Read/Write（蒙皮尺寸計算、網格切分需要）。
+  - **主角站姿：** 依新版走路動畫重新取樣雙腳最靠近的時間點，`idlePoseTime` 改為 0.417 秒。
+  - **拉桿：** 新版是 2 根骨頭的蒙皮網格。依每個頂點權重最大的骨頭，把三角形分成底座（6480 面）與把手（1596 面），在 `Off` 姿勢下烘焙。
+    - 結果寫回 `LeverBase.asset`／`LeverHandle.asset`，GUID 不變。
+    - 把手樞紐位置與 `offRotation`（-38.1°）、`onRotation`（37.9°）取自 lever 骨頭在 `Off`／`On` 片段中的姿勢。
+    - 新版的原點在底座中間，整體往上移 0.49，讓底部貼地。
+  - **鉚釘網格：** 以新版 `SM_Rivet` 重新產生 `Resources/Models/RivetMesh.asset`。
+    - 長、寬、高各自縮放到 -0.5～0.5，尖端朝 +Z。
+    - 塔與鉚釘箱的鉚釘材質改為 `Rivet_Body`；`Fx_RivetMetal` 不再被場景使用，檔案保留。
+- **遊戲呈現：**
+  - 主角是棕髮、吊帶褲、手拿扳手的貼圖外觀。
+  - 灰兵、灰獸有金屬與煙灰質感。
+  - 拉桿是木箱底座加黃銅齒輪與握把。
+  - 鉚釘是黃銅色。
+- **限制：**
+  - 新版灰兵、灰獸的煙霧效果是 Blender 程序化效果，沒有帶過來（匯出說明也註明）。
+  - 貼圖與 FBX 合計約 250 MB：FBX 各內嵌一份 4K 貼圖，每個約 18 MB；MaskMap PNG 每張約 15～18 MB。這會增加版本庫大小。建置只包含實際參照的貼圖，並以 2048 壓縮，但建置大小尚未量測。
+  - 拉桿改用程式轉動，沒有使用模型中的 `Lever_SwitchOn`／`SwitchOff` 回彈動作。
+  - 碰撞與受擊判定仍是原本的幾何大小。
+
+### 2. 砲塔換成 SM_Tower
+
+- **功能目的：** 砲塔使用正式模型（石砌塔身＋基座正面寶石鑲座）。
+- **實作方式：**
+  - `Presentation/TowerModelVisual.cs`（新增，加在 `Tower_05/07/09` 與 `Tower_BuildTemplate`）：
+    - `Awake` 時在塔底下建立 `Tower Model`（`SM_Tower.fbx`）與 `Gem Socket Model`（`SM_Tower_GemSocket.fbx`），等比縮放 2 倍。
+    - 移除 `LODGroup` 並停用 `_LOD1`，只用 LOD0，因為外框需要單一網格。
+    - 灰盒的基座與塔身圓柱只關掉 `Renderer`，碰撞體保留，所以指向、互動、NavMesh 與建塔判定的方式不變。砲管照舊。
+  - `FixedTower` 新增 `VisualParts`／`SetVisualParts`，預設為基座、塔身、砲管。`TowerOutlineHighlighter` 與 `MissionTargetGuide` 改為描 `VisualParts`，所以外框與任務指引描的是模型、鑲座與砲管。
+  - **尺寸：** 模型高 6.44、底部半徑 1.38、塔身半徑約 0.85，放大 2 倍後高約 12.9。四座塔的 `FixedTower` 尺寸改為與模型相符：
+
+    | 欄位 | 修改前 | 修改後 |
+    | --- | --- | --- |
+    | `baseRadius` | 4 | 2.8 |
+    | `baseHeight` | 1 | 1 |
+    | `bodyRadius` | 3 | 1.8 |
+    | `bodyHeight` | 7 | 11.88 |
+
+    砲管高度（塔身 75%）落在模型的冠部；封條纏在塔身中段；塔頂寶石浮在模型頂端上方。
+  - `SM_Tower`、`SM_Tower_GemSocket` 開啟 Read/Write（外框計算平滑法線需要），不產生 Lightmap UV（uv1 留給破損貼圖）。
+- **可調參數（`TowerModelVisual`）：** `towerModel`、`gemSocketModel`、`modelScale`（2）。
+- **限制：**
+  - URP/Lit 讀不到頂點色，黃銅帶與爪扣暫時是石頭色；破損貼圖 `T_Tower_Damage` 與 `_DamageStage` 等參數需要自訂的 M_Tower Shader，**尚未實作**。
+  - 塔變高（8 → 12.9）、變細，碰撞範圍縮小；玩家建塔的間距（`FootprintRadius` 4 → 2.8）也隨之變小。這是外觀改動帶來的玩法影響，請在遊玩時確認。
+  - 砲管仍是灰盒方塊。
+
+### 3. 未解鎖砲塔黑灰色、修復過程漸白
+
+- **功能目的：** 讓玩家一眼看出哪些塔還沒解鎖，並看到修復進度。
+- **實作方式：** `TowerModelVisual.Update` 讀取 `FixedTowerCombat.RepairProgress`（修復完成為 1）：
+  - 顯示值以 `colorChangeSpeed`（每秒 1.5）追上修復進度。
+  - 以 `MaterialPropertyBlock` 把 `_BaseColor` 設為 `lockedColor`（0.2, 0.2, 0.22）到 `unlockedColor`（白色）之間的插值。
+  - 套用在塔身模型、鑲座與砲管上，不修改材質資產。
+  - 只在顯示值改變時寫入，修復完成後不再每幀更新。
+- **遊戲呈現：**
+  - 封印的塔是近乎黑色的石塔。
+  - 玩家按住 R 修復時，塔隨進度逐漸變亮；中途放開，修復進度歸零，塔會慢慢變回黑灰。
+  - 修復完成時回到石材原色。
+  - 開場就已修復的塔（`startRepaired`，例如玩家建的塔）直接是原色。
+- **可調參數：** `lockedColor`、`unlockedColor`、`colorChangeSpeed`。
+
+### 修改檔案
+
+| 檔案 | 修改 |
+| --- | --- |
+| `Art/Player`、`Art/GreySoldier`、`Art/GreyBeast`、`Art/Lever`、`Art/Rivet` | FBX 換新版、`Textures/`（新增）、材質改為貼圖材質；拉桿網格與 Prefab 重新產生。 |
+| `Art/Tower/`（新增） | `SM_Tower.fbx`、`SM_Tower_GemSocket.fbx`、貼圖、`Tower_Stone.mat`。 |
+| `Resources/Models/RivetMesh.asset` | 以新版鉚釘重新產生。 |
+| `Scripts/Presentation/TowerModelVisual.cs`（新增） | 砲塔模型與解鎖顏色。 |
+| `Scripts/Gameplay/Level/FixedTower.cs` | `VisualParts`。 |
+| `Scripts/Presentation/TowerOutlineHighlighter.cs`、`MissionTargetGuide.cs` | 改描 `VisualParts`。 |
+| `Scenes/Level_1.unity` | 四座塔加上 `TowerModelVisual` 並更新尺寸；鉚釘材質；`idlePoseTime`。 |
+| `Tests/PlayMode/Level1PlayerAndSkyPlayModeTests.cs` | 新增砲塔模型與解鎖顏色測試。 |
+
+### 驗證方式
+
+使用者的編輯器沒有開著，直接在專案上以批次模式執行。暫時的 Editor 腳本與截圖測試都已刪除。
+
+| 項目 | 結果 |
+| --- | --- |
+| 匯入檢查 | 列出新版 FBX 的節點、網格、骨頭、動畫與材質，確認重新對應後只使用新材質，動畫片段名稱與長度正確。 |
+| 截圖（暫時的 PlayMode 測試） | • 9 號塔：封印時近黑，修復一半時明顯變亮，修復完成為石材原色；其他封印的塔仍是黑灰。<br>• 主角、灰兵、灰獸貼圖正確，腳底在地面。<br>• 拉桿「關」「開」姿勢正確，外框能描出。第一次截圖時底座陷入地面，已上移修正。<br>• 鉚釘箱的鉚釘第一次幾乎全黑，調整金屬度後為黃銅色。 |
+| 新增 PlayMode 測試 | 9 號塔有 `Tower Model`、`Gem Socket Model`；塔身圓柱的 Renderer 關閉、碰撞體保留；`VisualParts` 包含模型與砲管。封印時解鎖程度 0，模型 `_BaseColor` 為暗色；修復一半約 0.5；修復完成為 1，顏色為白色。 |
+| EditMode 測試 | **46 項全數通過**，編譯沒有錯誤或警告。 |
+| PlayMode 測試 | **52 項全數通過**（新增 1 項）。 |
+| 實際遊玩的修復手感、塔變高後的視野與建塔間距、飛行中的鉚釘外觀、WebGL 上的貼圖記憶體與建置大小 | **尚未驗證** |

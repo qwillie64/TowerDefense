@@ -1,0 +1,214 @@
+{
+  "version": 1,
+  "storyId": "level_01",
+  "levelId": "level1_rust_alley",
+  "levelName": "鏽巷燈芯",
+  "playerCharacter": "維克",
+  "nextLevelId": "level_02",
+  "initiallyLocked": [
+    "tower_05",
+    "tower_07",
+    "tower_09",
+    "steam_pipe_valve_front",
+    "steam_pipe_valve_road_b",
+    "rivet_pile_zone09",
+    "tower_builder",
+    "gem_socket"
+  ],
+  "victoryDialogueId": "segment_07_outro",
+  "dialogues": [
+    {
+      "id": "intro_prologue",
+      "mode": "blocking",
+      "lines": [
+        { "speaker": "旁白", "text": "艾爾德瑪是一片由五個地區組成的大陸。" },
+        { "speaker": "旁白", "text": "人類治理中央的布拉斯威克，風精靈、巨魔、矮人、魚人各自守著自己的土地，也各自守著一件聖物。" },
+        { "speaker": "旁白", "text": "那一夜，五個地區的天空同時被撕開。" },
+        { "speaker": "旁白", "text": "灰色的船從裂口裡擠出來，船上落下一個個裹著灰色盔甲的兵。它們碰到的東西會變灰、龜裂，最後碎成粉。" },
+        { "speaker": "旁白", "text": "沒有人知道它們從哪裡來。首領府稱它們為域外來客，鏽巷的人叫得比較直接：灰兵。" },
+        { "speaker": "旁白", "text": "第一關・鏽巷燈芯" },
+        { "speaker": "旁白", "text": "上城居中，鏽巷環繞在外。兩者之間設黃銅閘門，平時升起。警報一響，閘門即刻落下；閘門之下，令行禁止。" },
+        { "speaker": "旁白", "text": "塔屬首領府管制。二十年前起，鏽巷所有的塔全數收回封存，纏上黃黑封條，釘上首領府黃銅封牌。" },
+        { "speaker": "旁白", "text": "唯有上城守衛得以建造與啟用。私啟者，以叛亂論。" }
+      ]
+    },
+    {
+      "id": "intro_segment_01",
+      "mode": "blocking",
+      "lines": [
+        { "speaker": "旁白", "text": "東鏽巷地底的廢鍋爐管路裡，諾拉鑽在管子深處拆零件，維克提著油燈守在檢修口外。管子深處傳來噹噹的敲擊聲。" },
+        { "speaker": "維克", "text": "你小聲一點，上次敲到整條街都在罵。" },
+        { "speaker": "諾拉", "text": "那你進來敲。" },
+        { "speaker": "諾拉", "text": "拿到了，銅的，還有一個壓力錶。記帳，這兩個算我的。" },
+        { "speaker": "旁白", "text": "上城的警報響起，一聲接一聲。" },
+        { "speaker": "維克（自白）", "text": "上城的警報每年試鳴三聲就停。這次，它沒有停。" },
+        { "speaker": "旁白", "text": "維克抬頭，鏽巷正上方的天空裂開一道口子，邊緣翻捲著灰霧；遠處的黃銅閘門轟然落下，把鏽巷隔在外面。" },
+        { "speaker": "維克", "text": "諾拉，出來！現在！" }
+      ]
+    },
+    {
+      "id": "intro_segment_02",
+      "mode": "blocking",
+      "lines": [
+        { "speaker": "旁白", "text": "灰兵從裂口一個接一個落下，圓頭圓腦，臉上只有一道細縫。" },
+        { "speaker": "灰兵", "text": "啊…" },
+        { "speaker": "旁白", "text": "它們走過的地方一片片變灰，灰色一圈圈往外推。閘門前三千多人沒有一個敢靠近，被碰到的居民轉眼變灰、碎成粉。" },
+        { "speaker": "維克（自白）", "text": "它們要的不是上城。它們要先把鏽巷佔下來。" },
+        { "speaker": "維克（自白）", "text": "往裡是落下的閘門和城牆上的槍口，往外是被佔住的東城門。跑不掉的。" },
+        { "speaker": "旁白", "text": "維克看見轉角那座纏滿黃黑封條、掛著「9」號牌的廢塔。" },
+        { "speaker": "維克", "text": "諾拉，零件還在嗎？我們去把塔打開。" },
+        { "speaker": "諾拉", "text": "那是封起來的……" },
+        { "speaker": "維克", "text": "先活下來再說。" }
+      ]
+    },
+    {
+      "id": "segment_03_tower_09",
+      "mode": "blocking",
+      "lines": [
+        { "speaker": "旁白", "text": "維克割斷九號塔的封條，諾拉把今晚拆回來、本來要拿去賣的零件全倒在地上。" },
+        { "speaker": "諾拉", "text": "進氣閥換這個，轉輪的軸用接管頂上去。給我五分鐘。" },
+        { "speaker": "維克", "text": "三分鐘。" },
+        { "speaker": "旁白", "text": "九號塔的觀景窗亮起橘光，鉚釘砲開火。" }
+      ]
+    },
+    {
+      "id": "segment_03_remaining_towers",
+      "mode": "blocking",
+      "lines": [
+        { "speaker": "旁白", "text": "灰兵還在從裂口掉下來，兩人分頭打開五號和七號塔。" },
+        { "speaker": "諾拉", "text": "七號是我修的，比你快。" }
+      ]
+    },
+    {
+      "id": "boss_spawn",
+      "mode": "radio",
+      "lineSeconds": 6,
+      "lines": [
+        { "speaker": "旁白", "text": "三座塔守住街口，裂口不再掉下灰兵，巷子裡響起歡呼。" },
+        { "speaker": "旁白", "text": "地面一震，一頭兩人高、四條腿的灰色巨獸從裂口爬出來，全身裹著翻滾的灰氣，走過的地方整片灰掉。" },
+        { "speaker": "圍觀居民", "text": "那是什麼……" },
+        { "speaker": "巨獸", "text": "啊……" },
+        { "speaker": "旁白", "text": "三座塔的鉚釘打進那層灰氣就彈了出來，剛守住的防線一截一截被吃掉。" },
+        { "speaker": "維克（自白）", "text": "鉚釘連牠的身子都碰不到。" }
+      ]
+    },
+    {
+      "id": "boss_near_pipe",
+      "mode": "radio",
+      "lineSeconds": 5,
+      "lines": [
+        { "speaker": "旁白", "text": "巨獸踩斷路邊的鍋爐管，滾燙的蒸汽噴上前腿，牠嘶叫著後退，前腿的灰氣被燙出一個缺口。" },
+        { "speaker": "維克（自白）", "text": "牠怕蒸汽。" },
+        { "speaker": "諾拉", "text": "整條街的鍋爐管都接第三鍋爐房。我去開主閥，你把那四個接頭撬開，對著牠。" },
+        { "speaker": "維克", "text": "你多久？" },
+        { "speaker": "諾拉", "text": "兩分鐘。記帳，這筆你欠大了。" }
+      ]
+    },
+    {
+      "id": "segment_06_boss_defeated",
+      "mode": "blocking",
+      "lines": [
+        { "speaker": "旁白", "text": "主閥一開，四道蒸汽從街道兩邊交叉噴在巨獸身上，包住牠的灰氣被燙出一個又一個缺口。" },
+        { "speaker": "維克", "text": "打！趁現在！" },
+        { "speaker": "旁白", "text": "鉚釘從缺口打進去，巨獸撲倒在街心，塌成一座灰色的小山。諾拉從鍋爐房跑回來，渾身濕透，手套燙到起泡。" },
+        { "speaker": "諾拉", "text": "下次換你去開主閥。" }
+      ]
+    },
+    {
+      "id": "segment_07_outro",
+      "mode": "blocking",
+      "lines": [
+        { "speaker": "旁白", "text": "閘門升起，上城守衛隊長葛雷夫帶著首領府的兵走出來，撿起地上被割斷的封條。" },
+        { "speaker": "葛雷夫", "text": "鏽巷的老鼠，一個晚上開了三座塔。" },
+        { "speaker": "旁白", "text": "他把一張臨時建塔許可丟在維克腳邊，上面寫著「齒輪大橋」。" },
+        { "speaker": "葛雷夫", "text": "中午以前報到。這筆帳，之後再算。" },
+        { "speaker": "旁白", "text": "第一關・完" }
+      ]
+    }
+  ],
+  "quests": [
+    {
+      "id": "quest_01_unlock_tower",
+      "number": "1",
+      "title": "重啟9號廢棄防禦塔",
+      "description": "操控維克前往9號防禦塔，割斷封條並完成修復與供氣（0/1）",
+      "completion": "repair_tower",
+      "target": "tower_09",
+      "guideTarget": "tower_09"
+    },
+    {
+      "id": "quest_02_refill_ammo",
+      "number": "2",
+      "title": "補充砲塔彈藥",
+      "description": "前往鉚釘箱拿取鉚釘，並返回補充 9 號塔",
+      "completion": "load_ammo",
+      "guideTarget": "rivet_pile_zone09",
+      "guideTargetWhenCarrying": "tower_09",
+      "plannedInteractables": [ "house_mo", "stall_fin", "boiler_kids" ]
+    },
+    {
+      "id": "quest_03a_lure_boss",
+      "number": "3a",
+      "title": "引誘巨獸靠近蒸汽管線",
+      "description": "普通攻擊無法破防，等待巨獸靠近塔前的蒸汽管線",
+      "completion": "boss_near",
+      "target": "steam_pipe_valve_front",
+      "radius": 25,
+      "endWhenBossDefeated": true
+    },
+    {
+      "id": "quest_03b_activate_steam",
+      "number": "3b",
+      "title": "開啟高壓蒸汽管線！",
+      "description": "立即與塔前管線互動噴出白霧軟化巨獸外殼，並集火將其擊倒",
+      "completion": "open_valve",
+      "target": "steam_pipe_valve_front",
+      "guideTarget": "steam_pipe_valve_front_switch",
+      "endWhenBossDefeated": true
+    },
+    {
+      "id": "quest_03c_defeat_boss",
+      "number": "3c",
+      "title": "擊倒巨獸",
+      "description": "趁巨獸在蒸汽中外殼軟化時集火攻擊，將其擊倒",
+      "completion": "defeat_boss"
+    },
+    {
+      "id": "quest_04_defend_remaining",
+      "number": "4",
+      "title": "抵禦剩餘敵軍",
+      "description": "利用整備時間建造防禦塔與鑲嵌寶石，擋下其餘所有來襲的敵軍",
+      "completion": "clear_all_waves",
+      "beginsAfter": "quest_03c_defeat_boss"
+    }
+  ],
+  "sequence": [
+    { "type": "dialogue", "id": "intro_prologue" },
+    { "type": "dialogue", "id": "intro_segment_01" },
+    { "type": "dialogue", "id": "intro_segment_02" },
+    { "type": "unlock", "targets": [ "tower_09" ] },
+    { "type": "quest", "id": "quest_01_unlock_tower" },
+    { "type": "dialogue", "id": "segment_03_tower_09" },
+    { "type": "wave", "id": "wave_01", "countdown": 5, "waitUntilCleared": true },
+    { "type": "unlock", "targets": [ "rivet_pile_zone09" ] },
+    { "type": "quest", "id": "quest_02_refill_ammo" },
+    { "type": "wave", "id": "wave_02", "countdown": 10, "waitUntilCleared": true },
+    { "type": "dialogue", "id": "segment_03_remaining_towers" },
+    { "type": "unlock", "targets": [ "tower_05", "tower_07" ] },
+    { "type": "toast", "text": "其餘防禦塔已開放解鎖，可自由前往啟用並加強火力網", "seconds": 4 },
+    { "type": "wave", "id": "wave_03", "countdown": 30, "waitUntilCleared": false, "holdSchedule": true },
+    { "type": "dialogue", "id": "boss_spawn" },
+    { "type": "quest", "id": "quest_03a_lure_boss" },
+    { "type": "unlock", "targets": [ "steam_pipe_valve_front", "steam_pipe_valve_road_b" ] },
+    { "type": "dialogue", "id": "boss_near_pipe" },
+    { "type": "quest", "id": "quest_03b_activate_steam" },
+    { "type": "quest", "id": "quest_03c_defeat_boss" },
+    { "type": "dialogue", "id": "segment_06_boss_defeated" },
+    { "type": "reward", "energy": 500, "items": [ "gem_fire", "gem_wind" ], "text": "擊倒巨獸！獲得 500 能量、火屬性寶石與風屬性寶石", "seconds": 5 },
+    { "type": "unlock", "targets": [ "tower_builder", "gem_socket" ] },
+    { "type": "build_phase", "title": "整備時間：建造防禦塔與鑲嵌寶石", "text": "第二波敵軍將在 {seconds} 秒後來襲｜按 B 建塔（300 能量），選取寶石後指向塔按 T 鑲嵌", "seconds": 60 },
+    { "type": "toast", "text": "請繼續消滅殘餘敵黨！", "seconds": 4 },
+    { "type": "wave", "id": "wave_bonus_01", "countdown": 0, "waitUntilCleared": false },
+    { "type": "quest", "id": "quest_04_defend_remaining" }
+  ]
+}

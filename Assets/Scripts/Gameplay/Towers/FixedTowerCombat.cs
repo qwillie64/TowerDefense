@@ -1,4 +1,5 @@
 using CyberWizard.Core;
+using CyberWizard.Data;
 using CyberWizard.Gameplay.Combat;
 using CyberWizard.Gameplay.Enemies;
 using CyberWizard.Gameplay.Level;
@@ -13,6 +14,9 @@ namespace CyberWizard.Gameplay.Towers
     /// 自動選取射程內最近的敵人、轉動砲塔瞄準、發射鉚釘並播放砲口火焰；
     /// 三個部位（砲塔、塔身、塔底）各自保存等級，數值由 FixedTowerProfile 計算。
     /// 能量的扣除由呼叫端（TowerUpgradeInteractor）負責，本元件只套用升級。
+    /// 塔一開始是封印的廢塔（startRepaired 為 false）：修復完成前不會攻擊、不能升級，外觀有黃黑封條。
+    /// 每發射一次消耗一發鉚釘；彈藥用完就停火，需要玩家把撿來的鉚釘裝進塔中。
+    /// 塔頂可鑲嵌一顆寶石（<see cref="TrySocketGem"/>）：之後發射的鉚釘命中時附加寶石效果（灼燒、緩速）。
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(FixedTower))]
@@ -42,13 +46,36 @@ namespace CyberWizard.Gameplay.Towers
         [SerializeField, Tooltip("血條相對於塔底的位置。")]
         private Vector3 healthBarOffset = new Vector3(0f, 9.6f, 0f);
 
+        [Header("修復與彈藥（暫定值）")]
+        [SerializeField, Tooltip("場景開始時就已修復（不需要玩家修復）。")]
+        private bool startRepaired;
+
+        [SerializeField, Min(0.1f), Tooltip("修復所需的持續按住秒數。")]
+        private float repairDuration = 3f;
+
+        [SerializeField, Min(0), Tooltip("初始鉚釘數量。")]
+        private int initialAmmo = 50;
+
+        [Header("彈藥條（暫定值）")]
+        [SerializeField, Min(1), Tooltip("彈藥條全滿代表的鉚釘數；塔沒有容量上限，超過時彈藥條維持全滿。")]
+        private int ammoBarCapacity = 50;
+
+        [SerializeField, Tooltip("彈藥條顏色（米黃色）。")]
+        private Color ammoBarColor = new Color(0.96f, 0.87f, 0.62f, 1f);
+
         private readonly int[] _levels = { 1, 1, 1 };
         private Vitality _vitality;
         private WorldHealthBar _healthBar;
+        private WorldHealthBar _ammoBar;
+        private int _ammo;
         private GroundRangeIndicator _rangeIndicator;
         private FixedTower _fixedTower;
         private EnemyAgent _target;
         private float _cooldown;
+        private float _repairElapsed;
+        private TowerSealVisual _seal;
+        private bool _repairLocked;
+        private TowerGemVisual _gemVisual;
 
         public bool IsAlive => _vitality != null && _vitality.IsAlive;
         public Faction Faction => Faction.Player;
@@ -64,6 +91,55 @@ namespace CyberWizard.Gameplay.Towers
         public EnemyAgent CurrentTarget => _target;
         public Transform TurretPivot => turretPivot;
         public ParticleSystem MuzzleFlash => muzzleFlash;
+        public bool IsRepaired { get; private set; }
+
+        /// <summary>塔頂鑲嵌的寶石；沒有時為 null。</summary>
+        public GemDefinition SocketedGem { get; private set; }
+
+        /// <summary>
+        /// 尚未開放修復（由關卡流程控制，例如教學依序開放）。鎖定中按住 R 不會累計進度；已修復的塔不受影響。
+        /// </summary>
+        public bool RepairLocked
+        {
+            get => _repairLocked;
+            set
+            {
+                _repairLocked = value;
+                if (value)
+                {
+                    CancelRepair();
+                }
+            }
+        }
+        public float RepairDuration => repairDuration;
+
+        /// <summary>修復進度 0～1；放開按鍵或轉開視角時歸零。</summary>
+        public float RepairProgress => IsRepaired ? 1f : Mathf.Clamp01(_repairElapsed / repairDuration);
+
+        /// <summary>塔內剩餘的鉚釘數量。</summary>
+        public int Ammo
+        {
+            get => _ammo;
+            private set
+            {
+                _ammo = Mathf.Max(0, value);
+                if (_ammoBar != null)
+                {
+                    _ammoBar.SetValue(_ammo, ammoBarCapacity);
+                }
+            }
+        }
+
+        /// <summary>血量條下方的彈藥條。</summary>
+        public WorldHealthBar AmmoBar => _ammoBar;
+
+        public int AmmoBarCapacity => ammoBarCapacity;
+
+        /// <summary>場景設定的初始鉚釘數量。</summary>
+        public int InitialAmmo => initialAmmo;
+
+        /// <summary>修復完成時觸發。</summary>
+        public event System.Action<FixedTowerCombat> Repaired;
 
         private void Awake()
         {
@@ -85,9 +161,98 @@ namespace CyberWizard.Gameplay.Towers
 
             _healthBar = WorldHealthBar.Create(transform, healthBarOffset, PrototypeMaterialRole.Player, 6f);
             _healthBar.SetValue(Health, MaxHealth);
+            _ammoBar = WorldHealthBar.CreateAttached(_healthBar, "World Ammo Bar", ammoBarColor);
 
             // 射程圈持續顯示；塔被摧毀時才隱藏。
             _rangeIndicator = GroundRangeIndicator.Create(transform, "Attack Range Circle", AttackRange);
+
+            Ammo = initialAmmo;
+            _seal = TowerSealVisual.Create(transform, _fixedTower);
+            if (startRepaired)
+            {
+                Repair();
+            }
+        }
+
+        /// <summary>
+        /// 持續修復 deltaTime 秒；累計達到 repairDuration 時完成修復並回傳 true。
+        /// 已修復、已被摧毀或尚未開放修復時不做事並回傳 false。
+        /// </summary>
+        public bool AdvanceRepair(float deltaTime)
+        {
+            if (IsRepaired || !IsAlive || _repairLocked)
+            {
+                return false;
+            }
+
+            _repairElapsed += Mathf.Max(0f, deltaTime);
+            if (_repairElapsed < repairDuration)
+            {
+                return false;
+            }
+
+            Repair();
+            return true;
+        }
+
+        /// <summary>中斷修復：進度歸零（修復必須連續按住）。</summary>
+        public void CancelRepair()
+        {
+            if (!IsRepaired)
+            {
+                _repairElapsed = 0f;
+            }
+        }
+
+        /// <summary>立即完成修復：移除封條，開始自動攻擊。</summary>
+        public void Repair()
+        {
+            if (IsRepaired)
+            {
+                return;
+            }
+
+            IsRepaired = true;
+            _repairElapsed = repairDuration;
+            if (_seal != null)
+            {
+                _seal.SetSealed(false);
+            }
+
+            Repaired?.Invoke(this);
+        }
+
+        /// <summary>裝填鉚釘；回傳實際放入的數量。塔已被摧毀時不能裝填。</summary>
+        public int LoadAmmo(int amount)
+        {
+            if (!IsAlive || amount <= 0)
+            {
+                return 0;
+            }
+
+            Ammo += amount;
+            return amount;
+        }
+
+        /// <summary>
+        /// 在塔頂鑲嵌寶石（每座塔一顆，鑲上後不能取下）。塔已被摧毀、尚未修復或已有寶石時回傳 false。
+        /// 不處理物品欄，呼叫端需自行扣除寶石。
+        /// </summary>
+        public bool TrySocketGem(GemDefinition gem)
+        {
+            if (gem == null || !IsAlive || !IsRepaired || SocketedGem != null)
+            {
+                return false;
+            }
+
+            SocketedGem = gem;
+            _gemVisual = TowerGemVisual.Create(transform, _fixedTower != null ? _fixedTower.TotalHeight : 8f, gem);
+            PrototypePulseEffect.Spawn(
+                _gemVisual.transform.position,
+                PrototypeMaterialRole.Player,
+                Vector3.one * 2f,
+                0.4f);
+            return true;
         }
 
         public int GetLevel(TowerPart part) => _levels[(int)part];
@@ -107,7 +272,7 @@ namespace CyberWizard.Gameplay.Towers
         /// </summary>
         public bool ApplyUpgrade(TowerPart part)
         {
-            if (!IsAlive || !TryGetUpgradeCost(part, out _))
+            if (!IsAlive || !IsRepaired || !TryGetUpgradeCost(part, out _))
             {
                 return false;
             }
@@ -154,6 +319,14 @@ namespace CyberWizard.Gameplay.Towers
                 return;
             }
 
+            // 封印中的廢塔不攻擊。
+            if (!IsRepaired)
+            {
+                _target = null;
+                _rangeIndicator.SetAlert(false);
+                return;
+            }
+
             _cooldown = Mathf.Max(0f, _cooldown - Time.deltaTime);
             if (!IsTargetValid(_target))
             {
@@ -168,7 +341,7 @@ namespace CyberWizard.Gameplay.Towers
             }
 
             var aimError = AimAt(_target.TargetTransform.position);
-            if (_cooldown <= 0f && aimError <= fireAngleTolerance)
+            if (_cooldown <= 0f && aimError <= fireAngleTolerance && Ammo > 0)
             {
                 Fire();
                 _cooldown = 1f / Mathf.Max(0.05f, ShotsPerSecond);
@@ -244,6 +417,7 @@ namespace CyberWizard.Gameplay.Towers
 
         private void Fire()
         {
+            Ammo--;
             var origin = muzzle != null ? muzzle.position : transform.position + Vector3.up * 6f;
             var forward = turretPivot != null ? turretPivot.forward : transform.forward;
             RivetProjectile.Spawn(
@@ -253,7 +427,8 @@ namespace CyberWizard.Gameplay.Towers
                 Damage,
                 profile.ProjectileSpeed,
                 rivetMaterial,
-                rivetScale);
+                rivetScale,
+                SocketedGem);
             if (muzzleFlash != null)
             {
                 muzzleFlash.Play(true);

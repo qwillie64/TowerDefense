@@ -24,7 +24,7 @@ namespace CyberWizard.Tests
             Assert.That(loading.MoveNext(), Is.False);
             Assert.That(error, Is.Empty);
             Assert.That(schedule, Is.Not.Null);
-            Assert.That(schedule.waves.Length, Is.EqualTo(2));
+            Assert.That(schedule.waves.Length, Is.EqualTo(6));
         }
 
         [Test]

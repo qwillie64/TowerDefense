@@ -14,11 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   enemyTypeId: enemy_boss
   displayName: "\u95DC\u5361\u738B"
-  maxHealth: 300
-  moveSpeed: 1.6
+  maxHealth: 1000
+  moveSpeed: 3
   contactDamage: 40
   reward: 400
   attackInterval: 2
   prototypeShape: 3
   prototypeScale: {x: 2, y: 2.5, z: 2}
   isBoss: 1
+  modelPrefab: {fileID: 919132149155446097, guid: 218f2d854bfa42e4398a42ce1a17df7f,
+    type: 3}
+  modelHeight: 3
+  rivetDamageMultiplier: 0.9
+  softenedBySteam: 1
+  steamRivetDamageMultiplier: 1.2

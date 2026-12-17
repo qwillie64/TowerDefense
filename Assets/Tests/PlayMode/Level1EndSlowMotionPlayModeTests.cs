@@ -30,6 +30,9 @@ namespace CyberWizard.Tests
         [SetUp]
         public void SetUp()
         {
+            // 自動化測試跳過開場動畫，關卡一就緒就開始。
+            LevelIntroSequence.SkipIntro = true;
+            LevelStoryDirector.SkipStory = true;
             _previousTimeScale = Time.timeScale;
             _previousFixedDeltaTime = Time.fixedDeltaTime;
         }

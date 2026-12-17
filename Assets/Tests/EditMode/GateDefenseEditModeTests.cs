@@ -11,27 +11,39 @@ namespace CyberWizard.Tests
     public sealed class GateDefenseEditModeTests
     {
         [Test]
-        public void Level1Schedule_HasTwoWavesWithFourMinionsPerGroup()
+        public void Level1Schedule_HasTwoMinionWavesThenBossWave()
         {
             Assert.That(
                 LevelScheduleLoader.TryLoadFromStreamingAssets("Levels/level1_rust_alley.json", out var schedule, out var error),
                 Is.True,
                 error);
 
-            Assert.That(schedule.waves.Length, Is.EqualTo(2));
-            Assert.That(
-                schedule.waves[0].enemies.Select(entry => entry.pathId),
-                Is.EqualTo(new[] { "path_upper", "path_right" }));
-            Assert.That(
-                schedule.waves[1].enemies.Select(entry => entry.pathId),
-                Is.EqualTo(new[] { "path_upper", "path_right", "path_right" }));
+            // 敵人數量與路線由使用者在 JSON 中調整（2026-11-29 起第一波只走路徑一），這裡只檢查不變的規則。
+            // 2026-12-06 起：前三波（第一大波）之後接著第二大波（wave_bonus_01～03，巨獸被擊倒、建造階段結束後開始）。
+            Assert.That(schedule.waves.Length, Is.EqualTo(6));
+            Assert.That(schedule.waves.Select(wave => wave.waveId), Is.EqualTo(new[]
+            {
+                "wave_01", "wave_02", "wave_03", "wave_bonus_01", "wave_bonus_02", "wave_bonus_03"
+            }));
+            for (var index = 1; index < schedule.waves.Length; index++)
+            {
+                Assert.That(schedule.waves[index].startTime, Is.GreaterThan(schedule.waves[index - 1].startTime));
+            }
+
+            // 前兩波只有小兵；第三波有一隻巨獸，走路徑一。
+            Assert.That(schedule.waves.Take(2).SelectMany(wave => wave.enemies).All(entry => entry.enemyTypeId == "enemy_level0"), Is.True);
+            var bosses = schedule.waves[2].enemies.Where(entry => entry.enemyTypeId == "enemy_boss").ToArray();
+            Assert.That(bosses.Length, Is.EqualTo(1));
+            Assert.That(bosses[0].count, Is.EqualTo(1));
+            Assert.That(bosses[0].pathId, Is.EqualTo("path_upper"));
 
             foreach (var entry in schedule.waves.SelectMany(wave => wave.enemies))
             {
                 Assert.That(entry.spawnPointId, Is.EqualTo("spawn_southwest"));
-                Assert.That(entry.count, Is.EqualTo(4));
-                Assert.That(entry.enemyTypeId, Is.EqualTo("enemy_level0"));
+                Assert.That(entry.count, Is.GreaterThan(0));
+                Assert.That(entry.pathId, Is.EqualTo("path_upper").Or.EqualTo("path_right"));
                 Assert.That(entry.objective, Is.EqualTo(EnemyAgent.SiegeObjective));
+                Assert.That(entry.enemyTypeId, Is.EqualTo("enemy_level0").Or.EqualTo("enemy_level1").Or.EqualTo("enemy_boss"));
             }
         }
 

@@ -1,4 +1,5 @@
 using System.Text;
+using CyberWizard.Data;
 using CyberWizard.Gameplay.Towers;
 using UnityEngine;
 
@@ -8,7 +9,7 @@ namespace CyberWizard.Presentation
     /// 玩家靠近固定防禦塔時，在塔旁邊（攝影機視角的左側或右側）顯示的 3D 升級提示：
     /// 列出三個部位的目前等級、升級後數值與花費，能量不足的花費以紅色顯示；
     /// 提示面板永遠面向攝影機，且畫在最上層不會被建築或塔擋住（塔的射程圈由 FixedTowerCombat 持續顯示，與本提示無關）。
-    /// 文字使用內建 TextMesh 與 LegacyRuntime 字型（不需要 TextMeshPro）。
+    /// 文字使用內建 TextMesh 與含中文的遊戲字型 <see cref="GameFont"/>（不需要 TextMeshPro）。
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class TowerUpgradePrompt : MonoBehaviour
@@ -54,6 +55,8 @@ namespace CyberWizard.Presentation
         private TowerPart _feedbackPart;
         private string _feedbackMessage;
         private float _feedbackUntil;
+        private string _gemFeedbackMessage;
+        private float _gemFeedbackUntil;
 
         public bool IsVisible => _panel != null && _panel.gameObject.activeSelf;
         public FixedTowerCombat ShownTower => _shownTower;
@@ -70,6 +73,7 @@ namespace CyberWizard.Presentation
             if (interactor != null)
             {
                 interactor.UpgradeAttempted += HandleUpgradeAttempted;
+                interactor.GemSocketAttempted += HandleGemSocketAttempted;
             }
         }
 
@@ -78,6 +82,7 @@ namespace CyberWizard.Presentation
             if (interactor != null)
             {
                 interactor.UpgradeAttempted -= HandleUpgradeAttempted;
+                interactor.GemSocketAttempted -= HandleGemSocketAttempted;
             }
         }
 
@@ -146,6 +151,8 @@ namespace CyberWizard.Presentation
         {
             var balance = interactor.Wallet != null ? interactor.Wallet.Balance : 0;
             var feedbackActive = _feedbackMessage != null && Time.time < _feedbackUntil;
+            var gemFeedbackActive = _gemFeedbackMessage != null && Time.time < _gemFeedbackUntil;
+            var selectedGem = interactor.SelectedGem;
 
             // 內容只在狀態改變時重建，避免每幀配置字串。
             var signature = System.HashCode.Combine(
@@ -155,7 +162,18 @@ namespace CyberWizard.Presentation
                 Mathf.CeilToInt(tower.Health),
                 Mathf.CeilToInt(tower.MaxHealth),
                 feedbackActive ? (int)_feedbackPart + 1 : 0,
-                feedbackActive ? _feedbackMessage : null);
+                feedbackActive ? _feedbackMessage : null,
+                System.HashCode.Combine(
+                    tower.IsRepaired,
+                    tower.RepairLocked,
+                    Mathf.FloorToInt(tower.RepairProgress * 20f),
+                    tower.Ammo,
+                    interactor.RivetCarrier != null ? interactor.RivetCarrier.Carried : 0,
+                    System.HashCode.Combine(
+                        tower.SocketedGem,
+                        selectedGem,
+                        interactor.GemSocketLocked,
+                        gemFeedbackActive ? _gemFeedbackMessage : null)));
             if (_lastText != null && signature == _lastSignature)
             {
                 return;
@@ -166,6 +184,49 @@ namespace CyberWizard.Presentation
             _builder.Append("<b>").Append(tower.TowerNumber).Append("號塔</b>　血量 ")
                 .Append(Mathf.CeilToInt(tower.Health)).Append('/').Append(Mathf.CeilToInt(tower.MaxHealth))
                 .Append("　能量 ").Append(balance).Append('\n');
+
+            // 鉚釘：塔內剩餘與身上攜帶，T 裝填。
+            var carried = interactor.RivetCarrier != null ? interactor.RivetCarrier.Carried : 0;
+            _builder.Append("鉚釘 <color=").Append(tower.Ammo > 0 ? AffordableColor : UnaffordableColor).Append('>')
+                .Append(tower.Ammo).Append(" 發</color>，身上 ").Append(carried).Append(" 發");
+            if (carried > 0)
+            {
+                _builder.Append("（T 裝填）");
+            }
+
+            _builder.Append('\n');
+
+            // 寶石：塔頂已鑲嵌的寶石；選取寶石時提示 T 鑲嵌。
+            if (tower.SocketedGem != null)
+            {
+                _builder.Append("寶石 <color=").Append(AffordableColor).Append('>').Append(tower.SocketedGem.DisplayName).Append("</color>");
+            }
+            else
+            {
+                _builder.Append("寶石 <color=").Append(MutedColor).Append(">未鑲嵌</color>");
+                if (selectedGem != null && !interactor.GemSocketLocked && tower.IsRepaired)
+                {
+                    _builder.Append("（T 鑲嵌").Append(selectedGem.DisplayName).Append('）');
+                }
+            }
+
+            if (gemFeedbackActive)
+            {
+                _builder.Append("　<color=").Append(UnaffordableColor).Append('>').Append(_gemFeedbackMessage).Append("</color>");
+            }
+
+            _builder.Append('\n');
+            if (!tower.IsRepaired && tower.RepairLocked)
+            {
+                // 關卡流程尚未開放這座塔（例如教學依序開放）。
+                _builder.Append("<color=").Append(UnaffordableColor).Append(">封印中的廢塔</color>，尚未開放修復\n");
+            }
+            else if (!tower.IsRepaired)
+            {
+                // 封印中的廢塔：先修復才能攻擊與升級。
+                _builder.Append("<color=").Append(UnaffordableColor).Append(">封印中的廢塔</color>，按住 R 修復 ")
+                    .Append(Mathf.FloorToInt(tower.RepairProgress * 100f)).Append("%\n");
+            }
 
             var profile = tower.Profile;
             AppendPart(tower, profile, TowerPart.Turret, "1", "砲塔", balance);
@@ -242,6 +303,9 @@ namespace CyberWizard.Presentation
                 case TowerUpgradeResult.MaxLevel:
                     _feedbackMessage = "已滿級";
                     break;
+                case TowerUpgradeResult.NotRepaired:
+                    _feedbackMessage = "需先修復";
+                    break;
                 case TowerUpgradeResult.TowerDestroyed:
                     _feedbackMessage = "塔已損毀";
                     break;
@@ -254,6 +318,19 @@ namespace CyberWizard.Presentation
             _feedbackUntil = Time.time + feedbackDuration;
         }
 
+        private void HandleGemSocketAttempted(FixedTowerCombat tower, GemDefinition gem, GemSocketResult result)
+        {
+            _gemFeedbackMessage = result switch
+            {
+                GemSocketResult.Locked => "尚未開放鑲嵌寶石",
+                GemSocketResult.NotRepaired => "需先修復",
+                GemSocketResult.AlreadyHasGem => "已鑲嵌寶石",
+                GemSocketResult.TowerDestroyed => "塔已損毀",
+                _ => null
+            };
+            _gemFeedbackUntil = Time.time + feedbackDuration;
+        }
+
         private void BuildPanel()
         {
             _panel = new GameObject("Tower Upgrade Prompt Panel").transform;
@@ -262,7 +339,7 @@ namespace CyberWizard.Presentation
             var textObject = new GameObject("Text");
             textObject.transform.SetParent(_panel, false);
             _text = textObject.AddComponent<TextMesh>();
-            var font = UnityEngine.Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var font = GameFont.Default;
             _text.font = font;
             _text.fontSize = fontSize;
             _text.characterSize = characterSize;

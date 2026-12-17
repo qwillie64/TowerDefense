@@ -10,6 +10,9 @@ namespace CyberWizard.Gameplay.Enemies
 {
     public sealed class EnemySpawner : MonoBehaviour
     {
+        /// <summary>敵人模型匯入時統一命名的循環動畫（見 Art/GreySoldier、Art/GreyBeast 的匯入設定）。</summary>
+        private const string LoopClipName = "Loop";
+
         [SerializeField] private Transform spawnPoint;
         [SerializeField] private string spawnPointId = "spawn_a";
         [SerializeField] private Transform secondarySpawnPoint;
@@ -21,10 +24,15 @@ namespace CyberWizard.Gameplay.Enemies
         [SerializeField] private BaseCore baseCore;
         [SerializeField] private EnemyDefinition[] enemyDefinitions;
         [SerializeField] private EnemyBehaviorSettings behaviorSettings;
+        [SerializeField, Tooltip("寶石狀態特效（灼燒、緩速、命中火花）使用的加亮粒子材質；未指定時不顯示特效。")]
+        private Material statusEffectMaterial;
 
         private int _spawnSequence;
 
         public bool HasDefinition(string enemyTypeId) => FindDefinition(enemyTypeId) != null;
+
+        /// <summary>指定敵人種類的擊殺能量；沒有對應定義時為 0。</summary>
+        public int GetReward(string enemyTypeId) => FindDefinition(enemyTypeId)?.Reward ?? 0;
 
         public bool HasSpawnPoint(string requestedSpawnPointId)
         {
@@ -122,15 +130,30 @@ namespace CyberWizard.Gameplay.Enemies
             enemyObject.transform.localScale = definition.PrototypeScale;
             PrototypeMaterialLibrary.Apply(enemyObject, PrototypeMaterialRole.Enemy);
 
+            // 外觀模型：原本的幾何保留作為碰撞與尋路的大小，只是不再繪製。
+            var model = CharacterModelVisual.Attach(enemyObject, definition.ModelPrefab, definition.ModelHeight, LoopClipName);
+
             var agent = enemyObject.AddComponent<EnemyAgent>();
+            if (model != null)
+            {
+                agent.SetModel(model.Renderers, model.TopHeight);
+            }
+
             agent.Initialize(
                 definition,
                 waveId,
+                requestedSpawnPointId,
+                requestedPathId,
                 ResolveRoute(requestedPathId),
                 player,
                 baseCore,
                 behaviorSettings,
                 string.Equals(objective, EnemyAgent.SiegeObjective, StringComparison.OrdinalIgnoreCase));
+            if (statusEffectMaterial != null)
+            {
+                EnemyStatusEffectVisual.Attach(agent, statusEffectMaterial);
+            }
+
             return agent;
         }
 

@@ -54,6 +54,23 @@ namespace CyberWizard.Tests
         }
 
         [Test]
+        public void SquareJoins_MakeSharpRightAngleCornerWithoutDisc()
+        {
+            // 往北 20 再往東 20，寬 10：直角轉角的外角在 (-5, 25)，內角在 (5, 15)。
+            var points = new[] { new Vector2(0f, 0f), new Vector2(0f, 20f), new Vector2(20f, 20f) };
+            Assert.That(RoadMeshBuilder.AppendPolyline(points, 10f, 0f, 4f, 24, true,
+                _vertices, _normals, _tangents, _uvs, _triangles), Is.True);
+
+            Assert.That(_vertices.Count, Is.EqualTo(8), "直角轉角只有兩個矩形，沒有圓盤。");
+            AssertAllTrianglesFaceUp();
+            Assert.That(IsCovered(new Vector2(-4.9f, 24.9f)), Is.True, "外角應是尖角（被覆蓋到角落）。");
+            Assert.That(IsCovered(new Vector2(-5.1f, 25.1f)), Is.False);
+            Assert.That(IsCovered(new Vector2(5.1f, 14.9f)), Is.False, "內角外側不應被覆蓋。");
+            Assert.That(IsCovered(new Vector2(0f, -0.1f)), Is.False, "端點仍是平頭，不延伸。");
+            Assert.That(IsCovered(new Vector2(20.1f, 20f)), Is.False);
+        }
+
+        [Test]
         public void Uv_IsPlanarProjectionSoOverlappingPiecesMatch()
         {
             const float tile = 4f;
@@ -77,6 +94,70 @@ namespace CyberWizard.Tests
             Assert.That(Append(null, 10f, 0f, 4f, 16), Is.False);
             Assert.That(_vertices, Is.Empty);
             Assert.That(_triangles, Is.Empty);
+        }
+
+        [Test]
+        public void Fillet_ReplacesCornerWithTangentArcAndKeepsEnds()
+        {
+            var points = new[] { new Vector2(0f, 0f), new Vector2(0f, 20f), new Vector2(20f, 20f) };
+            var output = new List<Vector2>();
+            RoadMeshBuilder.FilletPolyline(points, 5f, 10f, output);
+
+            Assert.That(output[0], Is.EqualTo(points[0]));
+            Assert.That(output[output.Count - 1], Is.EqualTo(points[2]));
+            // 90° 轉角、半徑 5：切點在 (0, 15) 與 (5, 20)，圓心 (5, 15)，每 10° 一點共 9 段。
+            Assert.That(output.Count, Is.EqualTo(2 + 10));
+            Assert.That((output[1] - new Vector2(0f, 15f)).magnitude, Is.LessThan(1e-4f));
+            Assert.That((output[output.Count - 2] - new Vector2(5f, 20f)).magnitude, Is.LessThan(1e-4f));
+            for (var index = 1; index < output.Count - 1; index++)
+            {
+                Assert.That((output[index] - new Vector2(5f, 15f)).magnitude, Is.EqualTo(5f).Within(1e-4f), "圓弧上的點與圓心距離等於半徑。");
+            }
+
+            // 線段太短時切點不超過線段一半，半徑自動縮小。
+            RoadMeshBuilder.FilletPolyline(new[] { Vector2.zero, new Vector2(0f, 4f), new Vector2(4f, 4f) }, 50f, 10f, output);
+            Assert.That((output[1] - new Vector2(0f, 2f)).magnitude, Is.LessThan(1e-4f));
+
+            // 半徑 0 或直線：原樣複製。
+            RoadMeshBuilder.FilletPolyline(points, 0f, 10f, output);
+            Assert.That(output, Is.EqualTo(points));
+            RoadMeshBuilder.FilletPolyline(new[] { Vector2.zero, Vector2.up, Vector2.up * 2f }, 5f, 10f, output);
+            Assert.That(output.Count, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void JunctionFillet_RoundsBothInnerCornersOfTJunction()
+        {
+            // 東西向主路（寬 10），南北向支路從主路中線 (0, 0) 往北（寬 10）。
+            var host = new List<Vector2> { new Vector2(-30f, 0f), new Vector2(30f, 0f) };
+            var branch = new List<Vector2> { new Vector2(0f, 0f), new Vector2(0f, 30f) };
+            var centerlines = new List<IReadOnlyList<Vector2>> { host, branch };
+            var widths = new List<float> { 10f, 10f };
+            foreach (var line in centerlines)
+            {
+                Append(line, 10f, 0f, 4f, 16);
+            }
+
+            Assert.That(IsCovered(new Vector2(6f, 6f)), Is.False, "補圓角前內角是空的。");
+            var count = RoadMeshBuilder.AppendJunctionFillets(centerlines, widths, 4f, 10f, 0f, 4f,
+                _vertices, _normals, _tangents, _uvs, _triangles);
+
+            // 內角在 (±5, 5)，圓心在 (±9, 9)、半徑 4。
+            Assert.That(count, Is.EqualTo(2), "支路兩側各一個圓角；主路兩端不在其他路上。");
+            AssertAllTrianglesFaceUp();
+            Assert.That(IsCovered(new Vector2(6f, 6f)), Is.True, "東側內角應被圓角覆蓋。");
+            Assert.That(IsCovered(new Vector2(-6f, 6f)), Is.True, "西側內角應被圓角覆蓋。");
+            Assert.That(IsCovered(new Vector2(8f, 8f)), Is.False, "圓弧外側不應被覆蓋。");
+            Assert.That(IsCovered(new Vector2(-8f, 8f)), Is.False);
+            Assert.That(IsCovered(new Vector2(6f, -6f)), Is.False, "主路另一側沒有支路，不補圓角。");
+
+            // 每條路各自的圓角半徑：圓角由「接上去的那條路」決定。支路為 0 時不補，主路的半徑不影響。
+            Assert.That(RoadMeshBuilder.AppendJunctionFillets(centerlines, widths, new List<float> { 4f, 0f }, 10f, 0f, 4f,
+                _vertices, _normals, _tangents, _uvs, _triangles), Is.EqualTo(0));
+            var before = _vertices.Count;
+            Assert.That(RoadMeshBuilder.AppendJunctionFillets(centerlines, widths, new List<float> { 0f, 6f }, 10f, 0f, 4f,
+                _vertices, _normals, _tangents, _uvs, _triangles), Is.EqualTo(2));
+            Assert.That(_vertices.Count, Is.GreaterThan(before));
         }
 
         private bool Append(IReadOnlyList<Vector2> points, float width, float height, float tile, int segments)

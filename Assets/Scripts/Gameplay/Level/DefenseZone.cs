@@ -4,12 +4,13 @@ using UnityEngine;
 namespace CyberWizard.Gameplay.Level
 {
     /// <summary>
-    /// 地圖上的防區標示：依邊界頂點產生半透明填色平面與外框線。
-    /// 防區只是區域標示，不含碰撞，也不代表建築物或可通行範圍。
+    /// 地圖上的防區資料：邊界頂點（供 ContainsPoint 等判斷）；可選擇顯示半透明填色平面（showFill，預設關閉）。
+    /// 遊戲中預設不顯示任何防區標示（外框線已於 2026-11-29 移除）。
+    /// 防區只是區域資料，不含碰撞，也不代表建築物或可通行範圍。
     /// </summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
-    [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer), typeof(LineRenderer))]
+    [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public sealed class DefenseZone : MonoBehaviour
     {
         [SerializeField, Tooltip("防區編號，例如 5、7、9。")]
@@ -18,11 +19,8 @@ namespace CyberWizard.Gameplay.Level
         [SerializeField, Tooltip("防區邊界頂點（本地 XZ 座標），依序相連並自動封閉；邊界不可自交。")]
         private List<Vector2> boundary = new List<Vector2>();
 
-        [SerializeField, Min(0.01f), Tooltip("外框線寬度（世界單位）。")]
-        private float outlineWidth = 0.4f;
-
-        [SerializeField, Min(0f), Tooltip("外框線高於填色平面的距離，避免兩者重疊閃爍。")]
-        private float outlineLift = 0.05f;
+        [SerializeField, Tooltip("顯示整片半透明填色。關閉時不顯示（填色網格仍會產生，供編輯時參考）。")]
+        private bool showFill;
 
         private readonly List<Vector3> vertexBuffer = new List<Vector3>();
         private readonly List<Vector3> normalBuffer = new List<Vector3>();
@@ -32,6 +30,8 @@ namespace CyberWizard.Gameplay.Level
         public int ZoneNumber => zoneNumber;
 
         public IReadOnlyList<Vector2> Boundary => boundary;
+
+        public bool ShowFill => showFill;
 
         /// <summary>
         /// 世界座標的點是否在防區內：轉成本地座標後，只比較水平（XZ）位置，不檢查高度。
@@ -72,7 +72,7 @@ namespace CyberWizard.Gameplay.Level
             return inside;
         }
 
-        /// <summary>供編輯器工具修改單一邊界頂點（本地 XZ），並立即重建填色與外框。</summary>
+        /// <summary>供編輯器工具修改單一邊界頂點（本地 XZ），並立即重建填色。</summary>
         public void SetBoundaryPoint(int index, Vector2 localPoint)
         {
             if (index < 0 || index >= boundary.Count)
@@ -129,21 +129,8 @@ namespace CyberWizard.Gameplay.Level
 
         private void Rebuild()
         {
-            RebuildOutline();
             RebuildFill();
-        }
-
-        private void RebuildOutline()
-        {
-            var outline = GetComponent<LineRenderer>();
-            outline.useWorldSpace = false;
-            outline.loop = true;
-            outline.widthMultiplier = outlineWidth;
-            outline.positionCount = boundary.Count;
-            for (var index = 0; index < boundary.Count; index++)
-            {
-                outline.SetPosition(index, new Vector3(boundary[index].x, outlineLift, boundary[index].y));
-            }
+            GetComponent<MeshRenderer>().enabled = showFill;
         }
 
         private void RebuildFill()

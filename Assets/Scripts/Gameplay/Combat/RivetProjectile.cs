@@ -1,14 +1,16 @@
 using System.Collections.Generic;
 using CyberWizard.Core;
+using CyberWizard.Data;
 using CyberWizard.Presentation;
 using UnityEngine;
 
 namespace CyberWizard.Gameplay.Combat
 {
     /// <summary>
-    /// 防禦塔的「鉚釘」發射物：圓錐外形、尖端朝飛行方向，追蹤目標直到命中。
+    /// 防禦塔的「鉚釘」發射物：鉚釘外形（RivetMesh）、釘身尖端朝飛行方向，追蹤目標直到命中。
     /// 目標在飛行途中消失時，沿最後方向繼續飛行到壽命結束後回收。
     /// 使用物件池，避免頻繁建立與銷毀。
+    /// 發射的塔鑲有寶石時，命中可接收狀態效果的目標（<see cref="IGemEffectReceiver"/>）會附加寶石效果。
     /// </summary>
     public sealed class RivetProjectile : MonoBehaviour
     {
@@ -20,6 +22,7 @@ namespace CyberWizard.Gameplay.Combat
         private MonoBehaviour _targetBehaviour;
         private Vector3 _direction;
         private float _damage;
+        private GemDefinition _gem;
         private float _speed;
         private float _age;
         private bool _isPooled;
@@ -32,7 +35,8 @@ namespace CyberWizard.Gameplay.Combat
             float damage,
             float speed,
             Material material,
-            Vector3 scale)
+            Vector3 scale,
+            GemDefinition gem = null)
         {
             RivetProjectile projectile = null;
             while (Pool.Count > 0 && projectile == null)
@@ -43,7 +47,7 @@ namespace CyberWizard.Gameplay.Combat
             if (projectile == null)
             {
                 var projectileObject = new GameObject("Rivet Projectile");
-                projectileObject.AddComponent<MeshFilter>().sharedMesh = ConeMesh.Shared;
+                projectileObject.AddComponent<MeshFilter>().sharedMesh = RivetMesh.Shared;
                 projectile = projectileObject.AddComponent<RivetProjectile>();
                 projectile._renderer = projectileObject.AddComponent<MeshRenderer>();
                 projectile._renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -57,6 +61,7 @@ namespace CyberWizard.Gameplay.Combat
                 ? initialDirection.normalized
                 : Vector3.forward;
             projectile._damage = Mathf.Max(0f, damage);
+            projectile._gem = gem;
             projectile._speed = Mathf.Max(0.1f, speed);
             projectile._age = 0f;
             projectile._isPooled = false;
@@ -78,7 +83,21 @@ namespace CyberWizard.Gameplay.Combat
                 if (offset.magnitude <= Mathf.Max(HitDistance, step))
                 {
                     transform.position = targetPosition;
-                    _target.TakeDamage(_damage);
+                    // 鉚釘傷害：可調整鉚釘傷害的目標（例如巨獸）自行套用倍率。
+                    if (_target is IRivetDamageReceiver rivetReceiver)
+                    {
+                        rivetReceiver.TakeRivetDamage(_damage);
+                    }
+                    else
+                    {
+                        _target.TakeDamage(_damage);
+                    }
+
+                    if (_gem != null && _target is IGemEffectReceiver gemReceiver)
+                    {
+                        gemReceiver.ApplyGemEffect(_gem);
+                    }
+
                     PrototypePulseEffect.Spawn(
                         targetPosition,
                         PrototypeMaterialRole.Enemy,
@@ -112,6 +131,7 @@ namespace CyberWizard.Gameplay.Combat
             }
 
             _isPooled = true;
+            _gem = null;
             _target = null;
             _targetBehaviour = null;
             gameObject.SetActive(false);

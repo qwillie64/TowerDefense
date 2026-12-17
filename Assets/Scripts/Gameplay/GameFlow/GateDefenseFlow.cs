@@ -8,12 +8,13 @@ using CyberWizard.Gameplay.Waves;
 using CyberWizard.Infrastructure;
 using CyberWizard.Presentation;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace CyberWizard.Gameplay.GameFlow
 {
     /// <summary>
-    /// 閘門防守關卡的流程：讀取波次資料並開始排程；閘門被打破時判定失敗，
-    /// 停止生成、讓場上敵人停下，並隱藏閘門物件。
+    /// 防守關卡的流程：讀取波次資料並開始排程；防守目標（第一關為 3 號鍋爐，名稱沿用 GateDefense）被摧毀時判定失敗，
+    /// 停止生成、讓場上敵人停下，並隱藏指定物件。
     /// 若有設定跟隨攝影機：波次開始時啟用滑鼠視角（鎖定游標）。
     /// 勝利或失敗的瞬間把遊戲時間放慢（Time.timeScale），玩家仍可操作；波次進行中可暫停（timeScale 0）。
     /// 元件銷毀時若處於慢動作或暫停，把 timeScale 還原為 1。
@@ -28,11 +29,14 @@ namespace CyberWizard.Gameplay.GameFlow
         [SerializeField]
         private WaveDirector waveDirector;
 
-        [SerializeField, Tooltip("敵人要攻擊的閘門。")]
-        private BaseCore gate;
+        [SerializeField, FormerlySerializedAs("gate"), Tooltip("敵人要攻擊的防守目標；被摧毀時判定失敗。")]
+        private BaseCore defenseTarget;
 
-        [SerializeField, Tooltip("閘門被打破時要隱藏的物件。")]
-        private GameObject[] hideWhenGateDestroyed = Array.Empty<GameObject>();
+        [SerializeField, FormerlySerializedAs("hideWhenGateDestroyed"), Tooltip("防守目標被摧毀時要隱藏的物件。")]
+        private GameObject[] hideWhenTargetDestroyed = Array.Empty<GameObject>();
+
+        [SerializeField, Tooltip("防守目標被摧毀時的失敗原因（顯示在結算面板）。")]
+        private string defeatReason = "防守目標已被摧毀";
 
         [SerializeField, Tooltip("進入 Play Mode 後自動開始波次。")]
         private bool startOnPlay = true;
@@ -56,9 +60,9 @@ namespace CyberWizard.Gameplay.GameFlow
 
         private IEnumerator Start()
         {
-            if (waveDirector == null || gate == null)
+            if (waveDirector == null || defenseTarget == null)
             {
-                Fail("GateDefenseFlow 缺少 WaveDirector 或閘門設定。");
+                Fail("GateDefenseFlow 缺少 WaveDirector 或防守目標設定。");
                 yield break;
             }
 
@@ -82,7 +86,7 @@ namespace CyberWizard.Gameplay.GameFlow
             }
 
             waveDirector.AllWavesCompleted += HandleAllWavesCompleted;
-            gate.Destroyed += HandleGateDestroyed;
+            defenseTarget.Destroyed += HandleTargetDestroyed;
             subscribed = true;
             ChangePhase(GamePhase.Ready);
 
@@ -139,7 +143,7 @@ namespace CyberWizard.Gameplay.GameFlow
             return true;
         }
 
-        private void HandleGateDestroyed()
+        private void HandleTargetDestroyed()
         {
             if (CurrentPhase != GamePhase.Wave)
             {
@@ -161,7 +165,7 @@ namespace CyberWizard.Gameplay.GameFlow
 
             haltBuffer.Clear();
 
-            foreach (var target in hideWhenGateDestroyed)
+            foreach (var target in hideWhenTargetDestroyed)
             {
                 if (target != null)
                 {
@@ -169,7 +173,7 @@ namespace CyberWizard.Gameplay.GameFlow
                 }
             }
 
-            FailureReason = "黃銅閘門已被打破";
+            FailureReason = defeatReason;
             Debug.Log($"[GateDefenseFlow] Defeat：{FailureReason}，經過 {waveDirector.ElapsedTime:0.0} 秒。", this);
             ApplyEndSlowMotion();
             ChangePhase(GamePhase.Defeat);
@@ -189,8 +193,8 @@ namespace CyberWizard.Gameplay.GameFlow
 
         /// <summary>
         /// 關卡結束（勝或敗）時放慢遊戲時間，取代原本停用玩家操作的做法。
-        /// 物理步長（fixedDeltaTime）刻意不跟著縮小：縮小步長會改變閘門碎片的物理結果；
-        /// 慢動作中的平滑度由碎片剛體的插值（GateShatterOnDestroyed）處理。
+        /// 物理步長（fixedDeltaTime）刻意不跟著縮小：縮小步長會改變碎片的物理結果；
+        /// 慢動作中的平滑度由碎片剛體的插值（ShatterOnDestroyed）處理。
         /// </summary>
         private void ApplyEndSlowMotion()
         {
@@ -239,9 +243,9 @@ namespace CyberWizard.Gameplay.GameFlow
                 waveDirector.AllWavesCompleted -= HandleAllWavesCompleted;
             }
 
-            if (gate != null)
+            if (defenseTarget != null)
             {
-                gate.Destroyed -= HandleGateDestroyed;
+                defenseTarget.Destroyed -= HandleTargetDestroyed;
             }
         }
     }

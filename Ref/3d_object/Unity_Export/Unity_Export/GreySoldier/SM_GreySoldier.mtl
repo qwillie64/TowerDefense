@@ -1,0 +1,12 @@
+# GreySoldier — Unity 用材質
+newmtl GreySoldier_Mat
+Ka 1 1 1
+Kd 1 1 1
+Ks 0.5 0.5 0.5
+Ns 250
+d 1
+illum 2
+map_Kd T_GreySoldier_BaseColor.jpg
+map_Bump T_GreySoldier_Normal.png
+bump T_GreySoldier_Normal.png
+# MaskMap（R 金屬度 / G AO / A 平滑度）：T_GreySoldier_MaskMap.png → URP/Lit 的 Metallic 與 Occlusion 欄位

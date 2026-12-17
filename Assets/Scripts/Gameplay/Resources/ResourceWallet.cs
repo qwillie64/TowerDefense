@@ -29,6 +29,12 @@ namespace CyberWizard.Gameplay.Resources
             return true;
         }
 
+        /// <summary>Debug 跳躍用：直接設定能量（不小於 0）。</summary>
+        public void DebugSetBalance(int amount)
+        {
+            Balance = Mathf.Max(0, amount);
+        }
+
         public void Add(int amount)
         {
             if (amount <= 0)

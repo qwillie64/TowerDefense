@@ -19,8 +19,13 @@ namespace CyberWizard.Gameplay.Level
         [SerializeField, Min(0.01f), Tooltip("側壁從頂面往下延伸的深度；需要深到埋入周圍地面。")]
         private float depth = 5f;
 
+        [SerializeField, Min(0.1f), Tooltip("貼圖重複一次對應的距離（世界單位）。頂面為平面投影，側壁沿周長展開。")]
+        private float textureTileSize = 6f;
+
         private readonly List<Vector3> vertexBuffer = new List<Vector3>();
         private readonly List<Vector3> normalBuffer = new List<Vector3>();
+        private readonly List<Vector2> uvBuffer = new List<Vector2>();
+        private readonly List<Vector4> tangentBuffer = new List<Vector4>();
         private readonly List<int> triangleBuffer = new List<int>();
         private Mesh platformMesh;
         private bool rebuildPending;
@@ -28,6 +33,8 @@ namespace CyberWizard.Gameplay.Level
         public IReadOnlyList<Vector2> Boundary => boundary;
 
         public float Depth => depth;
+
+        public float TextureTileSize => textureTileSize;
 
         private void OnEnable()
         {
@@ -84,11 +91,14 @@ namespace CyberWizard.Gameplay.Level
             rebuildPending = false;
             platformMesh.Clear();
 
-            var built = PolygonPrism.TryBuild(boundary, depth, vertexBuffer, normalBuffer, triangleBuffer);
+            var built = PolygonPrism.TryBuild(
+                boundary, depth, textureTileSize, vertexBuffer, normalBuffer, uvBuffer, tangentBuffer, triangleBuffer);
             if (built)
             {
                 platformMesh.SetVertices(vertexBuffer);
                 platformMesh.SetNormals(normalBuffer);
+                platformMesh.SetUVs(0, uvBuffer);
+                platformMesh.SetTangents(tangentBuffer);
                 platformMesh.SetTriangles(triangleBuffer, 0);
                 platformMesh.RecalculateBounds();
             }

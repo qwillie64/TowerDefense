@@ -11,6 +11,7 @@ namespace CyberWizard.Presentation
     /// <summary>
     /// 關卡結算面板：監聽 GateDefenseFlow 的狀態，勝利（Ended）或失敗（Defeat）後等待一段真實時間
     /// （讓玩家看到結束慢動作），再顯示結果與「再次挑戰」「確認」兩個按鈕。
+    /// 有設定劇情流程時，勝利後會等結尾對話播完才顯示。
     /// 面板出現時解除滑鼠鎖定並停用玩家操作，避免點按鈕時同時攻擊或轉動視角。
     /// </summary>
     [DisallowMultipleComponent]
@@ -31,6 +32,9 @@ namespace CyberWizard.Presentation
 
         [SerializeField, Tooltip("可選：面板出現時停用玩家移動與攻擊。")]
         private PrototypePlayerController player;
+
+        [SerializeField, Tooltip("可選：勝利後等劇情的結尾對話播完才顯示面板。")]
+        private LevelStoryDirector story;
 
         [SerializeField, Min(0f), Tooltip("勝敗判定後到顯示面板的等待時間（真實秒數，不受慢動作影響）。暫定值。")]
         private float showDelaySeconds = 2f;
@@ -102,6 +106,12 @@ namespace CyberWizard.Presentation
             if (showDelaySeconds > 0f)
             {
                 yield return new WaitForSecondsRealtime(showDelaySeconds);
+            }
+
+            // 勝利後的結尾對話播放中：等播完再顯示。
+            while (story != null && story.IsBlockingResult)
+            {
+                yield return null;
             }
 
             Show(victory);

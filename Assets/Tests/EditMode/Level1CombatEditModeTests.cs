@@ -118,7 +118,7 @@ namespace CyberWizard.Tests
             Assert.That(CyberWizard.Gameplay.Level.DefenseZone.PolygonContains(polygon, new Vector2(1f, 3f)), Is.True, "順時針也能判斷。");
             Assert.That(CyberWizard.Gameplay.Level.DefenseZone.PolygonContains(polygon.GetRange(0, 2), Vector2.zero), Is.False, "少於 3 點視為無效。");
 
-            var zoneObject = new GameObject("Zone", typeof(MeshFilter), typeof(MeshRenderer), typeof(LineRenderer));
+            var zoneObject = new GameObject("Zone", typeof(MeshFilter), typeof(MeshRenderer));
             try
             {
                 var zone = zoneObject.AddComponent<CyberWizard.Gameplay.Level.DefenseZone>();
@@ -130,6 +130,10 @@ namespace CyberWizard.Tests
                 // boundary 預設為空：SetBoundaryPoint 對不存在的索引不做事。
                 Assert.That(zone.Boundary.Count, Is.EqualTo(0));
                 Assert.That(zone.ContainsPoint(Vector3.zero), Is.False);
+
+                // 預設不顯示整片填色（外框線已移除，防區預設不顯示）。
+                Assert.That(zone.ShowFill, Is.False);
+                Assert.That(zoneObject.GetComponent<MeshRenderer>().enabled, Is.False);
             }
             finally
             {
@@ -310,8 +314,8 @@ namespace CyberWizard.Tests
             var triangles = new List<int>();
             GroundRangeIndicator.BuildRing(points, Vector3.zero, 0.5f, 0.2f, vertices, triangles);
 
-            Assert.That(vertices.Count, Is.EqualTo(25 * 2));
-            Assert.That(triangles.Count, Is.EqualTo(25 * 6), "25 段（含最後一點接回第一點），每段兩個三角形。");
+            Assert.That(vertices.Count, Is.EqualTo(GroundRangeIndicator.DefaultSampleCount * 2));
+            Assert.That(triangles.Count, Is.EqualTo(GroundRangeIndicator.DefaultSampleCount * 6), "每個取樣點一段（含最後一點接回第一點），每段兩個三角形。");
             for (var index = 0; index < points.Count; index++)
             {
                 var outer = vertices[index * 2];
@@ -381,6 +385,19 @@ namespace CyberWizard.Tests
             {
                 Object.DestroyImmediate(mesh);
             }
+        }
+
+        [Test]
+        public void PathArrows_AlphaIsInverselyProportionalToRemainingLength()
+        {
+            const float total = 100f;
+            // 整條路線都沒走：最小值 0.2；剩一半：0.4；剩 40% 以下：上限 0.5。
+            Assert.That(WavePathPreview.AlphaForRemaining(total, total, 0.2f, 0.5f), Is.EqualTo(0.2f).Within(0.0001f));
+            Assert.That(WavePathPreview.AlphaForRemaining(50f, total, 0.2f, 0.5f), Is.EqualTo(0.4f).Within(0.0001f));
+            Assert.That(WavePathPreview.AlphaForRemaining(40f, total, 0.2f, 0.5f), Is.EqualTo(0.5f).Within(0.0001f));
+            Assert.That(WavePathPreview.AlphaForRemaining(10f, total, 0.2f, 0.5f), Is.EqualTo(0.5f).Within(0.0001f));
+            Assert.That(WavePathPreview.AlphaForRemaining(0f, total, 0.2f, 0.5f), Is.EqualTo(0.5f).Within(0.0001f));
+            Assert.That(WavePathPreview.AlphaForRemaining(80f, total, 0.2f, 0.5f), Is.EqualTo(0.25f).Within(0.0001f));
         }
     }
 }

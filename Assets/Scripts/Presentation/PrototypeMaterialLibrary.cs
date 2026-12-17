@@ -7,7 +7,11 @@ namespace CyberWizard.Presentation
         Map,
         Player,
         Enemy,
-        RangeIndicator
+        RangeIndicator,
+        SealTape,
+        SealTapeDark,
+        SealPlate,
+        GreyStain
     }
 
     public static class PrototypeMaterialLibrary

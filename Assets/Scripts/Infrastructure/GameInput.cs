@@ -15,6 +15,12 @@ namespace CyberWizard.Infrastructure
         private const string LookYAxis = "Mouse Y";
         private const KeyCode JumpKey = KeyCode.Space;
         private const int AttackMouseButton = 0;
+        private const KeyCode InteractKey = KeyCode.R;
+        private const KeyCode LoadAmmoKey = KeyCode.T;
+        private const KeyCode AdvanceDialogueKey = KeyCode.Space;
+        private const KeyCode ToggleBuildKey = KeyCode.B;
+        private const int CancelMouseButton = 1;
+        private const KeyCode DebugCursorKey = KeyCode.LeftAlt;
 
         private static readonly KeyCode[] UpgradeKeys = { KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3 };
         private static readonly KeyCode[] UpgradeKeypadKeys = { KeyCode.Keypad1, KeyCode.Keypad2, KeyCode.Keypad3 };
@@ -27,9 +33,52 @@ namespace CyberWizard.Infrastructure
         /// <summary>本幀的滑鼠視角位移（未乘靈敏度）。</summary>
         public static Vector2 Look => new Vector2(Input.GetAxis(LookXAxis), Input.GetAxis(LookYAxis));
 
-        public static bool JumpPressed => Input.GetKeyDown(JumpKey);
+        /// <summary>Debug 模式：按住左 Alt 釋放滑鼠游標，以點擊 Debug 按鈕。</summary>
+        public static bool DebugCursorHeld => Input.GetKey(DebugCursorKey);
+
+        /// <summary>跳躍鍵（空白鍵）持續按住：落地時立即再跳，按住即可連續跳躍。</summary>
+        public static bool JumpHeld => Input.GetKey(JumpKey);
 
         public static bool AttackPressed => Input.GetMouseButtonDown(AttackMouseButton);
+
+        /// <summary>互動鍵（R）本幀按下：開啟蒸汽閥等一次性動作。</summary>
+        public static bool InteractPressed => Input.GetKeyDown(InteractKey);
+
+        /// <summary>互動鍵（R）持續按住：修復塔等需要按住的動作。</summary>
+        public static bool InteractHeld => Input.GetKey(InteractKey);
+
+        /// <summary>使用鍵（T）本幀按下：依物品欄選取的物品，把鉚釘裝填到塔中或把寶石鑲嵌到塔頂。</summary>
+        public static bool LoadAmmoPressed => Input.GetKeyDown(LoadAmmoKey);
+
+        /// <summary>
+        /// 本幀滑鼠滾輪切換物品欄的方向：-1 = 往左（滾輪往上）、+1 = 往右（滾輪往下）、0 = 沒有滾動。
+        /// </summary>
+        public static int HotbarScrollStep
+        {
+            get
+            {
+                var delta = Input.mouseScrollDelta.y;
+                return delta > 0.01f ? -1 : delta < -0.01f ? 1 : 0;
+            }
+        }
+
+        /// <summary>建塔模式切換鍵（B）本幀按下。</summary>
+        public static bool ToggleBuildPressed => Input.GetKeyDown(ToggleBuildKey);
+
+        /// <summary>建塔模式中確認建造（滑鼠左鍵，與攻擊同一鍵；建塔模式期間不攻擊）。</summary>
+        public static bool ConfirmBuildPressed => Input.GetMouseButtonDown(AttackMouseButton);
+
+        /// <summary>取消建塔模式（滑鼠右鍵）。</summary>
+        public static bool CancelBuildPressed => Input.GetMouseButtonDown(CancelMouseButton);
+
+        /// <summary>劇情對話：本幀按下空白鍵，跳到下一句（與跳躍同一鍵，對話期間玩家操作停用）。</summary>
+        public static bool AdvanceDialoguePressed => Input.GetKeyDown(AdvanceDialogueKey);
+
+        /// <summary>開場動畫：本幀按下空白鍵（開始計算長按跳過）。</summary>
+        public static bool SkipIntroPressed => Input.GetKeyDown(AdvanceDialogueKey);
+
+        /// <summary>開場動畫：空白鍵持續按住（長按跳過開場動畫用）。</summary>
+        public static bool SkipIntroHeld => Input.GetKey(AdvanceDialogueKey);
 
         /// <summary>滑鼠游標的螢幕座標。</summary>
         public static Vector3 PointerPosition => Input.mousePosition;

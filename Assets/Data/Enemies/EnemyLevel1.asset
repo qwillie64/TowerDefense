@@ -15,10 +15,16 @@ MonoBehaviour:
   enemyTypeId: enemy_level1
   displayName: "Level 1 \u6575\u4EBA"
   maxHealth: 80
-  moveSpeed: 2.7
+  moveSpeed: 4
   contactDamage: 5
   reward: 150
   attackInterval: 1
   prototypeShape: 0
   prototypeScale: {x: 0.9, y: 0.9, z: 0.9}
   isBoss: 0
+  modelPrefab: {fileID: 919132149155446097, guid: cce5f86b99b1ad7489617ef38d6a65c2,
+    type: 3}
+  modelHeight: 2.3
+  rivetDamageMultiplier: 1
+  softenedBySteam: 0
+  steamRivetDamageMultiplier: 1

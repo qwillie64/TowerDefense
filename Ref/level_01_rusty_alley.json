@@ -1,0 +1,173 @@
+{
+  "level_id": "level_01",
+  "level_name": "鏽巷燈芯",
+  "player_character": "維克",
+  "sequence": [
+    {
+      "step": 1,
+      "type": "dialogue",
+      "event_id": "intro_cutscene",
+      "dialogues": [
+        {
+          "speaker": "諾拉（通訊）",
+          "text": "維克，聽得到嗎？我在高處管線網這邊——上城閘門徹底落死了，他們把整條鏽巷關在外面！"
+        },
+        {
+          "speaker": "維克",
+          "text": "聽得很清楚！那些灰色怪物走過的地方全會碎成灰——看對街，它們正往第三鍋爐房過去！"
+        },
+        {
+          "speaker": "諾拉（通訊）",
+          "text": "豆子跟其他小鬼都還躲在鍋爐房裡！可是你手上只有扳手，根本打不動它們……"
+        },
+        {
+          "speaker": "維克",
+          "text": "還有辦法！巷尾那座被封起來的9號廢塔還能用，你幫我盯著視野，我現在就去割開封條、重啟砲塔！"
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "type": "quest",
+      "quest_id": "quest_01_unlock_tower",
+      "title": "重啟9號廢棄防禦塔",
+      "description": "操控維克前往9號防禦塔，割斷封條並完成修復與供氣（0/1）",
+      "target": "tower_09",
+      "wait_for_completion": true
+    },
+    {
+      "step": 3,
+      "type": "combat_wave",
+      "wave_id": "wave_01",
+      "enemy_types": [
+        "ash_soldier_basic"
+      ],
+      "spawn_points": [
+        "pipe_front"
+      ]
+    },
+    {
+      "step": 4,
+      "type": "dialogue",
+      "event_id": "ammo_depleted_dialogue",
+      "dialogues": [
+        {
+          "speaker": "維克",
+          "text": "該死，庫存的鉚釘打光了，供彈轉輪也快卡死了！"
+        },
+        {
+          "speaker": "諾拉（通訊）",
+          "text": "別慌，我看到兩側民宅開門了！老墨和鰭嬸準備了懷錶齒輪跟秤錘，快去拿過來補充砲塔！"
+        }
+      ]
+    },
+    {
+      "step": 5,
+      "type": "quest",
+      "quest_id": "quest_02_refill_ammo",
+      "title": "搜集替代彈藥與零件",
+      "description": "前往巷弄民宅拾取居民提供的零件與重物，並返回補充砲塔",
+      "interactables": [
+        "house_mo",
+        "stall_fin",
+        "boiler_kids"
+      ],
+      "wait_for_completion": true
+    },
+    {
+      "step": 6,
+      "type": "combat_wave",
+      "wave_id": "wave_02",
+      "enemy_types": [
+        "ash_soldier_basic"
+      ],
+      "spawn_points": [
+        "pipe_front",
+        "pipe_left",
+        "pipe_back"
+      ]
+    },
+    {
+      "step": 7,
+      "type": "dialogue_and_unlock",
+      "event_id": "unlock_remaining_towers",
+      "dialogues": [
+        {
+          "speaker": "諾拉（通訊）",
+          "text": "維克，左側跟後方管線也湧出灰兵了，光靠9號塔根本顧不過來！"
+        },
+        {
+          "speaker": "維克",
+          "text": "那就把剩下兩座廢塔也打開！我去割開5號和7號塔的封條，把三座塔連成三角防線！"
+        }
+      ],
+      "system_toast": "其餘防禦塔已開放解鎖，可自由前往啟用並加強火力網",
+      "unlocked_towers": [
+        "tower_05",
+        "tower_07"
+      ]
+    },
+    {
+      "step": 8,
+      "type": "boss_wave",
+      "wave_id": "wave_03_boss",
+      "boss_id": "ash_behemoth",
+      "phases": [
+        {
+          "phase": "boss_spawn",
+          "dialogue": {
+            "speaker": "諾拉（通訊）",
+            "text": "正面來了個大家伙！一般砲擊完全彈開了——等等，維克你看那些灰兵都在繞開冒白煙的排氣孔，它們怕高溫蒸汽！"
+          },
+          "quest": {
+            "quest_id": "quest_03a_lure_boss",
+            "title": "引誘巨獸靠近蒸汽管線",
+            "description": "普通攻擊無法破防，等待巨獸靠近塔前的蒸汽管線"
+          }
+        },
+        {
+          "phase": "boss_near_pipe",
+          "trigger_condition": "boss_enters_pipe_zone",
+          "unlock_interactable": "steam_pipe_valve_front",
+          "dialogue": {
+            "speaker": "諾拉（通訊）",
+            "text": "巨獸走到主閥門正前方了！維克，快衝過去打開那條蒸汽管線！"
+          },
+          "quest": {
+            "quest_id": "quest_03b_activate_steam",
+            "title": "開啟高壓蒸汽管線！",
+            "description": "立即與塔前管線互動噴出白霧軟化巨獸外殼，並集火將其擊倒"
+          }
+        }
+      ]
+    },
+    {
+      "step": 9,
+      "type": "dialogue",
+      "event_id": "outro_cutscene",
+      "dialogues": [
+        {
+          "speaker": "葛雷夫",
+          "text": "私自啟用首領府封存的防禦塔……鏽巷的老鼠，把它給我銬起來！"
+        },
+        {
+          "speaker": "老墨＆鏽巷居民",
+          "text": "要銬先銬我！懷錶是我拆的，秤錘也是我們給的！"
+        },
+        {
+          "speaker": "廣播聲",
+          "text": "首領府公告：域外來客進犯艾爾德瑪，四族聖物同夜被奪。布拉斯威克即刻進入戰時狀態。"
+        },
+        {
+          "speaker": "葛雷夫",
+          "text": "……算你們走運。拿著這張「臨時建塔許可」，中午以前到東邊的「齒輪大橋」報到！"
+        },
+        {
+          "speaker": "諾拉（通訊）",
+          "text": "這筆帳我先記下了，算上城欠我們的。維克，收拾一下，我們出發去守大橋！"
+        }
+      ],
+      "next_level": "level_02"
+    }
+  ]
+}
