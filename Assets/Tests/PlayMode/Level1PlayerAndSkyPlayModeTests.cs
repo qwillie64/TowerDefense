@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using System.Reflection;
 using CyberWizard.Core;
 using CyberWizard.Gameplay.Combat;
@@ -174,7 +175,9 @@ namespace CyberWizard.Tests
             Assert.That(geometry.BodyVisual.GetComponent<Renderer>().enabled, Is.False, "灰盒圓柱只隱藏畫面。");
             Assert.That(geometry.BodyVisual.GetComponent<Collider>().enabled, Is.True, "碰撞體保留。");
             Assert.That(geometry.VisualParts, Has.Some.Matches<Transform>(part => part.IsChildOf(tower.transform.Find("Tower Model"))), "外框描模型。");
-            Assert.That(geometry.VisualParts, Does.Contain(geometry.BarrelVisual));
+            // Transform 本身可列舉（子物件），NUnit 會當成集合比較，所以用參考相等檢查。
+            Assert.That(geometry.VisualParts.Any(part => part == geometry.BarrelVisual), Is.False);
+            Assert.That(geometry.BarrelVisual.gameObject.activeSelf, Is.False, "塔不需要砲管。");
 
             yield return null;
             Assert.That(tower.IsRepaired, Is.False);
@@ -193,6 +196,31 @@ namespace CyberWizard.Tests
             Assert.That(visual.UnlockAmount, Is.EqualTo(1f), "修復完成後恢復原色。");
             modelRenderer.GetPropertyBlock(block);
             Assert.That(block.GetColor("_BaseColor"), Is.EqualTo(Color.white));
+        }
+
+        [UnityTest]
+        public IEnumerator Hud_StatusPanelListsFiveLinesInOrderAndHelpIsAtBottomLeft()
+        {
+            yield return LoadLevel();
+
+            var hud = Object.FindObjectOfType<GateDefenseHud>();
+            var lines = hud.BuildStatusText().Split('\n');
+            Assert.That(lines.Length, Is.EqualTo(5));
+            Assert.That(lines[0], Does.Contain("能量："));
+            Assert.That(lines[1], Does.StartWith("玩家血量："));
+            Assert.That(lines[2], Does.StartWith("主鍋爐血量："));
+            Assert.That(lines[3], Does.StartWith("目前波次："));
+            Assert.That(lines[4], Does.StartWith("場上敵人："));
+
+            // 批次模式不會呼叫 OnGUI（WaitForEndOfFrame 也不會結束）；有繪製時才檢查版面位置。
+            yield return null;
+            yield return null;
+            if (hud.StatusPanelRect.width > 0f)
+            {
+                Assert.That(hud.StatusPanelRect.position, Is.EqualTo(Vector2.zero), "數據版面貼齊左上角。");
+                Assert.That(hud.HelpPanelRect.x, Is.EqualTo(0f));
+                Assert.That(hud.HelpPanelRect.yMax, Is.EqualTo(Screen.height).Within(0.5f), "操作說明貼齊左下角。");
+            }
         }
 
         private static IEnumerator LoadLevel()

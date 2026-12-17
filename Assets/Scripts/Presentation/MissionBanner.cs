@@ -8,7 +8,7 @@ namespace CyberWizard.Presentation
     /// 中間上排顯示任務標題、下排小字顯示任務說明。
     /// 由關卡流程呼叫 <see cref="Show"/>／<see cref="Hide"/>（任務達成後關閉）。
     /// 介面在 Awake 以程式建立（Screen Space Overlay），排序低於場景中的暫停與結算面板。
-    /// <see cref="ScreenHeight"/> 提供給 IMGUI 的 HUD，讓狀態欄移到提示條下方。
+    /// <see cref="ScreenHeight"/> 為提示條目前的螢幕高度（像素）。
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MissionBanner : MonoBehaviour

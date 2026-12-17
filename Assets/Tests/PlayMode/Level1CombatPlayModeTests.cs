@@ -406,7 +406,7 @@ namespace CyberWizard.Tests
             Assert.That(prompt.IsVisible, Is.False);
             Assert.That(highlighter.IsOutlineVisible(tower), Is.False);
 
-            // 靠近且視角指向塔：提示與外框出現，外框掛在基座、塔身、砲管底下。
+            // 靠近且視角指向塔：提示與外框出現，外框掛在塔身模型與寶石鑲座底下（塔沒有砲管）。
             cameraFollow.LookAt(tower.transform.position + Vector3.up * 4f);
             interactor.RefreshCurrentTower();
             Assert.That(interactor.CurrentTower, Is.SameAs(tower));
@@ -417,7 +417,7 @@ namespace CyberWizard.Tests
             var outlines = tower.GetComponentsInChildren<MeshRenderer>()
                 .Where(renderer => renderer.name == "Selection Outline")
                 .ToArray();
-            Assert.That(outlines.Length, Is.EqualTo(3), "基座、塔身、砲管各一個外框。");
+            Assert.That(outlines.Length, Is.EqualTo(2), "塔身模型、寶石鑲座各一個外框。");
             Assert.That(
                 outlines.All(renderer => renderer.sharedMaterials.Select(material => material.shader.name)
                     .SequenceEqual(new[] { "CyberWizard/TowerOutlineMask", "CyberWizard/TowerOutline" })),

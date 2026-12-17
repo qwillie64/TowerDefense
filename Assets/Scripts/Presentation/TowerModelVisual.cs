@@ -8,7 +8,8 @@ namespace CyberWizard.Presentation
     /// <summary>
     /// 塔的模型外觀與解鎖顏色：
     /// 1. 以 SM_Tower（塔身）與 SM_Tower_GemSocket（基座正面的寶石鑲座）取代灰盒的基座與塔身圓柱。
-    ///    圓柱只隱藏畫面（Renderer.enabled = false），碰撞體保留，指向、互動與 NavMesh 不變；砲管照舊。
+    ///    圓柱只隱藏畫面（Renderer.enabled = false），碰撞體保留，指向、互動與 NavMesh 不變。
+    ///    塔不需要砲管：砲管物件整個停用（外觀與碰撞都移除）；砲塔樞紐與砲口照舊，鉚釘仍從砲口射出。
     /// 2. 封印（未修復）的塔整座呈黑灰色；修復進度越高越接近原色（白色乘上貼圖），修復完成為原色。
     ///    以 MaterialPropertyBlock 改 _BaseColor，不修改材質資產。
     /// </summary>
@@ -26,6 +27,12 @@ namespace CyberWizard.Presentation
 
         [SerializeField, Min(0.01f), Tooltip("模型的等比縮放（模型高 6.44、底部半徑 1.38）。")]
         private float modelScale = 2f;
+
+        [SerializeField, Min(0f), Tooltip("沒有砲管後，砲口（鉚釘發射點）離塔中心的水平距離；預設在塔冠外緣。")]
+        private float muzzleDistance = 2.4f;
+
+        [SerializeField, Tooltip("塔號標籤在塔頂上方的高度。")]
+        private float labelHeightAboveTop = 0.5f;
 
         [Header("解鎖顏色")]
         [SerializeField, Tooltip("封印（未修復）時乘上的顏色。")]
@@ -65,7 +72,22 @@ namespace CyberWizard.Presentation
                 HideRenderer(geometry.BodyVisual);
                 if (geometry.BarrelVisual != null)
                 {
-                    parts.Add(geometry.BarrelVisual);
+                    geometry.BarrelVisual.gameObject.SetActive(false);
+                }
+
+                // 砲口原本在砲管前端（塔身外 3.5）；沒有砲管後移到塔冠外緣，鉚釘從塔冠射出。
+                if (geometry.Muzzle != null)
+                {
+                    var muzzlePosition = geometry.Muzzle.localPosition;
+                    muzzlePosition.z = muzzleDistance;
+                    geometry.Muzzle.localPosition = muzzlePosition;
+                }
+
+                // 塔號標籤原本在灰盒塔頂上方；模型較高，移到模型頂端上方。
+                var label = GetComponentInChildren<TextMesh>(true);
+                if (label != null)
+                {
+                    label.transform.localPosition = new Vector3(0f, geometry.TotalHeight + labelHeightAboveTop, 0f);
                 }
 
                 geometry.SetVisualParts(parts);

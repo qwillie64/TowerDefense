@@ -58,6 +58,7 @@ namespace CyberWizard.Gameplay.Level
         public Transform BaseVisual => baseVisual;
         public Transform BodyVisual => bodyVisual;
         public Transform BarrelVisual => barrelVisual;
+        public Transform Muzzle => muzzle;
 
         private List<Transform> _visualParts;
 
